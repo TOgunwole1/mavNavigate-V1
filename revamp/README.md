@@ -1,5 +1,7 @@
 # MavNavigate revamp: start here
 
+> **Progress and where to pick up:** `~/Documents/mavnav-services/PROGRESS.md` (services repo).
+
 These files describe everything an agent needs to build the MavNavigate revamp in this repo. Each file covers one part of the app that the revamp adds or changes. Read this one first, then the file for the part you are working on.
 
 Written December 18, 2026 from the handoff package and the code on `master` at commit `b975747`.
