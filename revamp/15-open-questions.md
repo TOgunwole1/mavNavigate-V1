@@ -1,0 +1,110 @@
+# Open questions and decisions
+
+Things only the developer can decide or supply. Don't build any of these on a guess. Where a doc says what to do in the meantime, do that. When one is answered, record the answer and the date here and update the doc it affects.
+
+## Due dates from the build plan
+
+| Due | What | Affects |
+| --- | --- | --- |
+| Now | One public host for every service, or routes on its own host (`mavnavigate-routes.tailcfc509.ts.net`)? Does Funnel pass `X-Forwarded-For`? | `07`, `08` |
+| Dec 18 | Apple and Google developer accounts | `14` |
+| Dec 19 | Departments for the remaining 67 named buildings; 24 are in `data/building-departments.json` (FR-12) | `03` |
+| Dec 19 | University Center construction: fenced areas, shut entrances and walkways, what's still open inside | `03`, `05` |
+| Dec 20 | Recruit 12 Android testers | `14` |
+| Dec 22 | TomTom: how to label its data (MP-6 has official, posted, students) and where traffic sits in the Right now line's order | `05` |
+| Dec 22 | The proposed schema additions in `data/schema-proposed.sql` | `09` |
+
+**Decision point, Dec 22 evening:** if directions aren't working, set a later finish date for the whole release.
+
+## Scope
+
+- Listing expiry and Renew (MK-11) are drawn but not in this build. Build or remove? (`12`)
+- Class schedule import and campus area filters (FR-25 to FR-27) are drawn on the Filter screen. Leave out? (`03`)
+- Where do people see the events they saved (EV-4)? (`06`)
+- Where will real food deals come from, and who approves them? (`06`)
+- Does V1's weather widget stay, given MavPulse shows weather alerts? (`03`)
+
+## Architecture and data
+
+- Where backups are copied to, off the server (`09`)
+- Where do the off-campus street map's tiles come from? (`04`)
+
+## Product and policy
+
+- Before store submission: a contact address (SM-8) and a blocked word list (SM-2); none for now (`10`)
+- Should graduates keep access until their email stops working? (`10`, `12`)
+- Is showing "Hidden" on the author's own item enough to "tell the author" (SM-11), with notifications out of this release? (`10`)
+- Does SM-13's 10 reports a day count per feature or across both? (`10`)
+- Is 3 reports the right number for a small group of students? (`10`)
+- Final list of prohibited items, categories and conditions. (`12`)
+- Should scooters and bikes use streets and bike lanes off campus? (`04`, `08`)
+- Does UTA restrict riding on any walkways? (`08`)
+- Search results show walking times: estimate on the phone, or leave out? (`03`)
+- Does the app keep the Montserrat font, or use the system font as in the designs? (`02`)
+- The app's display name, bundle identifier and Android package. (`02`)
+- What is the oldest phone the app must support? (`14`)
+- Which of the 40 unnamed buildings need names before launch? Who maintains building data after launch? (`03`)
+- What is the version 2 RAG for: checking reported items, or a campus assistant?
+
+## Numbers not yet approved
+
+Suggested starting values. Keep each in one settings file (app or service), never scattered.
+
+| Number | Value | Where |
+| --- | --- | --- |
+| Riding speed | 16 km/h | Routes `settings.json` |
+| Riding detour before taking stairs | about 10 minutes | Routes `settings.json` |
+| Reroute when off the line by | 30 m for 10 seconds | App |
+| Reroute at most | once every 15 seconds | App |
+| Login code life and tries | 10 minutes, 5 tries | Accounts |
+| Converter accuracy limit | 15 m | App tests |
+| Reports to hide an item | 3 (1 for messages) | Social, Marketplace |
+| Reports per student per day | 10 | Social, Marketplace |
+| Route rate limit | 600 a minute per address | Routes `settings.json` |
+
+## Already decided
+
+| Date | Decision |
+| --- | --- |
+| Dec 16, 2026 | Scooters and bikes use the walking paths |
+| Dec 17, 2026 | No manual review or moderation; automatic rules instead |
+| Dec 17, 2026 | The marketplace stays in version 1; everything is built together |
+| Dec 17, 2026 | Posts can include up to 4 photos; profiles and chats have none |
+| Dec 17, 2026 | "Finish" means built by Dec 29 (the plan says before Dec 30); store approval comes after |
+| Dec 17, 2026 | The mobile model `uta_campus_mobile.glb` replaces `university.glb` |
+| Dec 17, 2026 | No posting pause for students whose items get hidden (SM-12 is Should Not) |
+| Dec 18, 2026 | MavPulse on Dec 23-24 includes the Right now sheet and the study spot list |
+| Dec 18, 2026 | Spoken directions for driving, riding and walking (FR-33) come after the first build |
+| Dec 18, 2026 | Upgrade Expo from 54 to 55 or later, before building screens |
+| Dec 18, 2026 | UTA has given permission for the marketplace and for Blaze |
+| Dec 18, 2026 | Shuttles (MP-18) are in this build |
+| Dec 18, 2026 | Right now shows traffic from MavPulse's sources. MavPulse has no live traffic feed: its sources are City of Arlington road work and student closure reports |
+| Dec 18, 2026 | No photo checking service for now (solo project, no budget). How photos ship is still open |
+| Dec 18, 2026 | Most Viewed counts the total opens of each event's description page, kept by a server-side counter |
+| Dec 18, 2026 | The email provider is chosen while building the Accounts service |
+| Dec 18, 2026 | The full terms of use are written after this build, before testers review it. The acceptance step is built now |
+| Dec 18, 2026 | The services are built in a separate IntelliJ project: Accounts, Social and Marketplace in Spring Boot; MavPulse in Node (TypeScript), running `logic.js` unchanged; Routes stays in Node. Their brief is `SERVICES_AGENT.md` |
+| Dec 18, 2026 | Study spot hours come from UTA Libraries' LibCal feed (official) and MavPulse's reference data (posted) |
+| Dec 18, 2026 | The route server is deployed and public at `https://mavnavigate-routes.tailcfc509.ts.net` (Tailscale Funnel). `live.mjs`: 8 of 9 pass; blocked-crossing avoidance fails |
+| Dec 18, 2026 | Photos publish unchecked (option B), behind a `PhotoCheck` interface so a checker can be added later |
+| Dec 18, 2026 | Traffic in Right now: TomTom live incidents, City of Arlington road work and student reports |
+| Dec 18, 2026 | The event view counter lives in the MavPulse service |
+| Dec 18, 2026 | Accounts owns the alias; the social board and marketplace show the same one |
+| Dec 18, 2026 | Comments and likes are in this build |
+| Dec 18, 2026 | The session design and the schema additions are approved (`data/schema-changes-2026-12-18.sql`, 26 tables) |
+| Dec 18, 2026 | The app's mark is the M logo from the designs, never the UTA logo |
+| Dec 18, 2026 | UTA allows the app to use the live shuttle feed |
+| Dec 18, 2026 | Trips from off campus (FR-29 to FR-32) are in this build |
+| Dec 18, 2026 | Departments for 24 buildings supplied (`data/building-departments.json`) |
+| Dec 18, 2026 | No Supabase: Postgres and photo files run on the developer's server with Valhalla |
+| Dec 18, 2026 | Addresses rechecked once a semester, about every 3 months (LR-9) |
+| Dec 18, 2026 | No blocked word list or contact address for now |
+| Dec 18, 2026 | Build order: database, Spring Boot services, MavPulse (Node), then the app |
+| Dec 18, 2026 | Every public address is under `/mavnav/<service>/` (route, pulse, account, social, market), the requirements' addresses included; no version number |
+| Dec 18, 2026 | Photos on the server's disk, capped at 10 GB |
+| Dec 18, 2026 | Blocked-crossing fix deployed on the route server; `live.mjs` all pass |
+| — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
+| — | Aliases, not real names; personal details only in private chats |
+| — | Postgres for the social board in version 1 |
+| — | Payments, shipping and refunds are out of scope; marketplace messages stay in the app |
+| — | Microservices; keep work on the phone light |
