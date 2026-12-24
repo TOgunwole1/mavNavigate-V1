@@ -33,6 +33,9 @@ export const Colors = {
   /** Text on pale red. */
   dangerText: '#672146',
 
+  /** Behind the 3D campus. */
+  mapBackground: '#E7F0F6',
+
   // These differ between the iPhone and Android designs.
   screen: Platform.select({ android: '#F8FBFD', default: '#E7F0F6' }),
   secondaryButton: Platform.select({ android: '#CDE0EE', default: 'rgba(0, 100, 177, 0.14)' }),
