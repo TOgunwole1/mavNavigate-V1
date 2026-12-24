@@ -20,34 +20,34 @@ export default function EventDetailScreen() {
   const eventId = typeof id === 'string' ? parseInt(id, 10) : 0;
 
   useEffect(() => {
+    const fetchEventDetails = async () => {
+      try {
+        const response = await fetch(`https://events.uta.edu/api/2/events/${eventId}`);
+        const data = await response.json();
+        const e = data.event;
+        const instance = e.event_instances?.[0]?.event_instance;
+        const startDate = instance?.start ? new Date(instance.start) : new Date();
+
+        setEvent({
+          id: e.id,
+          title: e.title,
+          subtitle: (e.location_name || 'UTA Campus') + (e.room_number ? ` - ${e.room_number}` : ''),
+          image: e.photo_url || 'https://www.uta.edu/_nuxt/img/uta-logo.3c7c3e0.png',
+          description: e.description_text || 'No description available.',
+          time: startDate.toLocaleDateString() + ' ' + startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          price: e.ticket_cost || 'Free'
+        });
+      } catch (err) {
+        console.error('Error fetching event details:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     if (eventId) {
       fetchEventDetails();
     }
   }, [eventId]);
-
-  const fetchEventDetails = async () => {
-    try {
-      const response = await fetch(`https://events.uta.edu/api/2/events/${eventId}`);
-      const data = await response.json();
-      const e = data.event;
-      const instance = e.event_instances?.[0]?.event_instance;
-      const startDate = instance?.start ? new Date(instance.start) : new Date();
-
-      setEvent({
-        id: e.id,
-        title: e.title,
-        subtitle: (e.location_name || 'UTA Campus') + (e.room_number ? ` - ${e.room_number}` : ''),
-        image: e.photo_url || 'https://www.uta.edu/_nuxt/img/uta-logo.3c7c3e0.png',
-        description: e.description_text || 'No description available.',
-        time: startDate.toLocaleDateString() + ' ' + startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        price: e.ticket_cost || 'Free'
-      });
-    } catch (err) {
-      console.error('Error fetching event details:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) {
     return (

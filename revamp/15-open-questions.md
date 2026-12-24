@@ -40,7 +40,6 @@ Things only the developer can decide or supply. Don't build any of these on a gu
 - Should scooters and bikes use streets and bike lanes off campus? (`04`, `08`)
 - Does UTA restrict riding on any walkways? (`08`)
 - Search results show walking times: estimate on the phone, or leave out? (`03`)
-- Does the app keep the Montserrat font, or use the system font as in the designs? (`02`)
 - The app's display name, bundle identifier and Android package. (`02`)
 - What is the oldest phone the app must support? (`14`)
 - Which of the 40 unnamed buildings need names before launch? Who maintains building data after launch? (`03`)
@@ -76,6 +75,8 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 18, 2026 | MavPulse on Dec 23-24 includes the Right now sheet and the study spot list |
 | Dec 18, 2026 | Spoken directions for driving, riding and walking (FR-33) come after the first build |
 | Dec 18, 2026 | Upgrade Expo from 54 to 55 or later, before building screens |
+| Dec 24, 2026 | Expo version: 58 |
+| Dec 24, 2026 | Fonts: each phone's system font, as in the designs. Montserrat is removed |
 | Dec 18, 2026 | UTA has given permission for the marketplace and for Blaze |
 | Dec 18, 2026 | Shuttles (MP-18) are in this build |
 | Dec 18, 2026 | Right now shows traffic from MavPulse's sources. MavPulse has no live traffic feed: its sources are City of Arlington road work and student closure reports |
