@@ -1,4 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components/ui/icon';
+import type { IconName } from '@/components/ui/icon-names';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -91,7 +92,7 @@ export default function EventDetailScreen() {
                   alignItems: 'center', justifyContent: 'center' 
                 }}
               >
-                <Ionicons name="chevron-back" size={24} color="white" />
+                <Icon name="back" color="white" />
               </TouchableOpacity>
 
               <TouchableOpacity 
@@ -102,11 +103,7 @@ export default function EventDetailScreen() {
                   alignItems: 'center', justifyContent: 'center' 
                 }}
               >
-                <Ionicons 
-                  name={isFav ? "bookmark" : "bookmark-outline"} 
-                  size={22} 
-                  color={isFav ? "#FFD700" : "white"} 
-                />
+                <Icon name="save" size={22} color="white" filled={isFav} />
               </TouchableOpacity>
             </XStack>
           </SafeAreaViewOverlay>
@@ -130,7 +127,7 @@ export default function EventDetailScreen() {
               <Text color="white" fontSize={24} fontWeight="bold">{event.title}</Text>
               
               <XStack alignItems="center" space="$1">
-                <Ionicons name="location-outline" size={16} color="#ccc" />
+                <Icon name="place" size={16} color="line" />
                 <Text color="#ccc" fontSize={14} numberOfLines={1}>{event.subtitle}</Text>
               </XStack>
             </YStack>
@@ -144,8 +141,8 @@ export default function EventDetailScreen() {
 
           {/* Stats Row */}
           <XStack space="$4">
-            <StatItem icon="time-outline" label={event.time} />
-            <StatItem icon="cash-outline" label={event.price} />
+            <StatItem icon="time" label={event.time} />
+            <StatItem icon="price" label={event.price} />
           </XStack>
 
           {/* Description */}
@@ -174,7 +171,7 @@ export default function EventDetailScreen() {
           size="$5" 
           borderRadius="$10"
           fontWeight="bold"
-          iconAfter={<Ionicons name="navigate-outline" size={20} color="white" />}
+          iconAfter={<Icon name="walk" size={20} color="white" />}
         >
           Directions
         </Button>
@@ -183,10 +180,10 @@ export default function EventDetailScreen() {
   );
 }
 
-function StatItem({ icon, label, color = "#666" }: { icon: any, label: string, color?: string }) {
+function StatItem({ icon, label }: { icon: IconName, label: string }) {
   return (
     <XStack backgroundColor="#f5f5f5" paddingVertical="$2" paddingHorizontal="$3" borderRadius="$4" alignItems="center" space="$2">
-      <Ionicons name={icon} size={16} color={color === "#FFD700" ? color : "#666"} />
+      <Icon name={icon} size={16} color="textSecondary" />
       <Text color="#333" fontWeight="600" fontSize={13}>{label}</Text>
     </XStack>
   );

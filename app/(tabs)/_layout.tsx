@@ -1,123 +1,50 @@
-import { BlurView } from "expo-blur";
-import { Tabs } from "expo-router";
-import React from "react";
-import { Platform, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { Platform } from 'react-native';
 
-import { HapticTab } from "@/components/haptic-tab";
-import { IconSymbol } from "@/components/ui/icon-symbol";
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { TabIcons, TabIconsFilled } from '@/components/ui/icon-font';
+import { ICONS, type IconName } from '@/components/ui/icon-names';
+import { Colors } from '@/constants/theme';
 
+const TABS: { name: string; label: string; icon: IconName }[] = [
+  { name: 'map', label: 'Map', icon: 'map' },
+  { name: 'on-campus', label: 'On Campus', icon: 'campus' },
+  { name: 'grubs', label: 'Grubs', icon: 'grubs' },
+  { name: 'market', label: 'Market', icon: 'market' },
+  { name: 'social', label: 'Social', icon: 'social' },
+];
+
+const android = Platform.OS === 'android';
+
+/** Each phone's own tab bar: Liquid Glass on iOS 26, Material 3 on Android. */
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  const insets = useSafeAreaInsets();
-  const isDark = colorScheme === "dark";
-
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: isDark ? "#FFFFFF" : "#007AFF",
-        tabBarInactiveTintColor: isDark ? "#8E8E93" : "#8E8E93",
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarShowLabel: true,
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: "500",
-          marginTop: 2,
-        },
-        tabBarStyle: {
-          position: "absolute",
-          bottom: 20,
-          left: 20,
-          right: 20,
-          height: 70,
-          borderRadius: 35,
-          backgroundColor: "transparent",
-          borderTopWidth: 0,
-          elevation: 0,
-          shadowColor: "#000",
-          shadowOffset: {
-            width: 0,
-            height: 2,
-          },
-          shadowOpacity: isDark ? 0.5 : 0.15,
-          shadowRadius: 8,
-          paddingBottom: 0,
-          paddingHorizontal: 20,
-        },
-        tabBarBackground: () => (
-          <BlurView
-            intensity={Platform.OS === "ios" ? 90 : 100}
-            tint={isDark ? "dark" : "light"}
-            style={[
-              StyleSheet.absoluteFill,
-              { borderRadius: 35, overflow: "hidden" },
-            ]}
-          />
-        ),
-        tabBarItemStyle: {
-          paddingVertical: 8,
-        },
-        tabBarIconStyle: {
-          marginTop: 4,
-        },
+    <NativeTabs
+      // Every color is set, so Android never falls back to the wallpaper's colors.
+      backgroundColor={android ? Colors.surface : undefined}
+      indicatorColor={Colors.tint}
+      rippleColor={Colors.soft}
+      tintColor={Colors.blue}
+      iconColor={{
+        default: android ? Colors.textSecondary : Colors.heading,
+        selected: android ? Colors.heading : Colors.blue,
       }}
-    >
-      <Tabs.Screen
-        name="map"
-        options={{
-          title: "Map",
-          tabBarIcon: ({ color, focused }) => (
-            <View style={styles.iconContainer}>
-              <IconSymbol
-                size={24}
-                name={focused ? "map.fill" : "map"}
-                color={color as string}
-              />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="on-campus"
-        options={{
-          title: "On Campus",
-          tabBarIcon: ({ color, focused }) => (
-            <View style={styles.iconContainer}>
-              <IconSymbol
-                size={24}
-                name={focused ? "building.2.fill" : "building.2"}
-                color={color as string}
-              />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="grubs"
-        options={{
-          title: "Grubs",
-          tabBarIcon: ({ color, focused }) => (
-            <View style={styles.iconContainer}>
-              <IconSymbol
-                size={24}
-                name={focused ? "fork.knife" : "fork.knife"}
-                color={color as string}
-              />
-            </View>
-          ),
-        }}
-      />
-    </Tabs>
+      labelStyle={{
+        default: { color: android ? Colors.textSecondary : Colors.heading },
+        selected: { color: android ? Colors.text : Colors.blue },
+      }}
+      labelVisibilityMode="labeled">
+      {TABS.map(({ name, label, icon }) => (
+        <NativeTabs.Trigger key={name} name={name}>
+          <NativeTabs.Trigger.Label>{label}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf={ICONS[icon].ios}
+            src={{
+              default: <NativeTabs.Trigger.VectorIcon family={TabIcons} name={icon} />,
+              selected: <NativeTabs.Trigger.VectorIcon family={TabIconsFilled} name={icon} />,
+            }}
+          />
+        </NativeTabs.Trigger>
+      ))}
+    </NativeTabs>
   );
 }
-
-const styles = StyleSheet.create({
-  iconContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 44,
-    height: 32,
-  },
-});
