@@ -1,0 +1,182 @@
+# MavNavigate phone app: brief for the coding agent
+
+You're helping one developer build the **phone app** of **MavNavigate**, a campus app for UT Arlington (UTA): a 3D campus map, directions, live campus conditions (MavPulse), events, a student social board and a student marketplace. iPhone and Android, from this one Expo project.
+
+**Status (Dec 24, 2026):** the backend is finished and live. The app is on Expo 58; otherwise it's still V1, with none of the revamp in the code yet. Target for the whole app: **December 29, 2026**. Store approval comes later.
+
+**If anything is unclear or looks wrong, ask the developer instead of guessing.** This repo is **public**: no secrets, server addresses or personal data in it, these files included.
+
+## Where to look
+
+| What | Where |
+| --- | --- |
+| How each feature should work | `revamp/`: `00-rules.md` first, then the feature's file (table below) |
+| What the services really accept and return | The README of each service in `~/Documents/mavnav-services/` |
+| Screens, flows, colors, icons, pointer | `~/Downloads/mavnavigate/coding-agent/design/`: start with `flows/`, then `INDEX.md` |
+| New campus model | `~/Downloads/mavnavigate/coding-agent/map/` |
+| Undecided and decided questions | `revamp/15-open-questions.md` |
+
+**When they disagree:** what the developer says now, then this file, then the service READMEs (for anything about the API), then `revamp/`, then the handoff's `AGENT_BRIEF.md`.
+
+`revamp/` was written on Dec 18, before the services were built. These parts of it are out of date:
+
+| `revamp/` says | Now |
+| --- | --- |
+| Only `@mavs.uta.edu` addresses can sign in; a gmail.com address is refused | Any address works **except** `uta.edu` and its subdomains (`email_domain_unsupported`), because UTA hides our emails. The app asks "Are you a UTA student?" instead. Don't use the "must end in @mavs.uta.edu" error text |
+| Routes on the Funnel address, `POST /v1/route` | `POST /mavnav/route` on the one public host |
+| TomTom live traffic | Dropped. `conditions` has TxDOT `highwayTraffic` and city `roadWork` |
+| Comments and likes are for January (in some files) | In this release, and live in Social |
+| An image removal list and form (SM-7) | Postponed until after v1; no service address exists |
+| Supabase | Not used. Never add it back |
+
+## Rules that must never break
+
+1. **The phone does little work.** The model ships inside the app. Opening the map, searching and building details make no network calls. A route takes one call. Redraw the map only when something changes.
+2. **No login for the map, directions, events or MavPulse.** Only Market and Social ask for it.
+3. **Location stays on the phone**, except the start and end of a route the user asked for. A MavPulse report sends a place, never a position. Ask for permission only when it's first needed. The UTA parking permit is never sent.
+4. **Never log** coordinates, emails, codes, tokens, the MavPulse hidden code, or post, chat and listing text. Log error names and codes only. V1's `console.error(..., err)` calls must not spread to new code.
+5. **Tokens go in secure storage** (`expo-secure-store`, to be added), never AsyncStorage.
+6. **The app talks only to the gateway** and to the public events calendar. Never to a database or an `/internal/` address, and it holds no secret: everything in `EXPO_PUBLIC_*` is readable by anyone.
+7. **If one service is down, everything else keeps working.** Every remote screen needs loading, empty, error-with-retry and offline states.
+8. **Missing is not "nothing".** A null feed means it couldn't be reached. Never show "all quiet" without a fresh answer.
+9. **Never quietly route someone up stairs** when they asked for step-free.
+10. **Show "© OpenStreetMap contributors"** wherever a route or street map is shown.
+11. **Follow the approved screens.** Don't invent screens, colors or wording. The names, posts, prices and times drawn on them are made up.
+12. **The M logo is the app's mark, never the UTA logo.** Blaze is allowed.
+
+## Working with the developer
+
+- **Ask before** committing, pushing, adding or removing a dependency, starting an EAS build (it uses their account and quota), changing `mavnav-services`, or deploying anything. The developer considers the services finished: if the app needs a change there, say so and wait.
+- Work on a branch, not `master`.
+- One step at a time, in the build order. Show what works before starting the next.
+- **Never test against live data carelessly.** There's one live server and no staging. GETs on MavPulse and Routes are fine. Live reports, event views, sign-in emails (limited per day), posts and listings affect the real service: ask first, or run the services locally (`mavnav-services/README.md`).
+- Say plainly what was only type-checked and what was seen running on a phone.
+- When a step is done, update Status and "Progress" here. Record a developer's decision, with its date, in `revamp/15-open-questions.md`, and here if it changes a rule.
+
+## Run and check
+
+Node 22. This computer runs Linux with **no Android SDK or emulator found on Dec 24, and it can't run the iOS simulator**. The developer tests in Android Studio, Xcode and Expo Go on their iPhone (Expo Go 58 is on the App Store). MapLibre will need a development build.
+
+```sh
+npm install
+npm start            # Expo dev server, then scan the code
+npx tsc --noEmit
+npm run lint
+```
+
+- `tsc` and lint don't depend on each other: run them side by side.
+- **Baseline, Dec 24, 2026 (Expo 58):** `tsc` is clean. Lint has 9 warnings and no errors. Add none. `npx expo-doctor` passes; run it after changing dependencies.
+- **No tests yet.** The coordinate converter, search, tapping all 131 buildings, event sorting and the session refresh need automated ones. Propose a test setup with the first of them.
+- After changing `.env` or `babel.config.js`, restart with `npx expo start -c`.
+
+## The code today
+
+Expo 58, React Native 0.88, React 19.3, expo-router 58 (typed routes), TypeScript 6 strict, three.js through `@react-three/fiber` on `expo-gl`, Tamagui. New architecture and React Compiler are on. Import from the root with `@/`. Navigation imports come from `expo-router`, never `@react-navigation/*` (Expo 56 separated them).
+
+| Path | State |
+| --- | --- |
+| `app/(tabs)/map.tsx` | Draws the old 47.7 MB `university.glb`. Search and taps do nothing; it asks for location on opening, sends the position to a weather site, and redraws all the time. To be rebuilt |
+| `app/(tabs)/on-campus.tsx`, `app/event/[id].tsx`, `hooks/useEvents.ts` | Events, search and saving work. The filters, Directions and the error state don't |
+| `app/(tabs)/grubs.tsx` | Four made-up deals. Remove them; show "No deals right now" |
+| `constants/supabaseClient.ts`, `constants/buildings.ts`, `constants/buildingMeshes.ts` | Unused and wrong. Delete with the foundation step; never take data from them |
+| `constants/theme.ts` | Expo's template colors, to be replaced by the UTA palette |
+| `eas.json` | Empty |
+
+File by file: `revamp/01-current-state.md`.
+
+### Conventions for new code
+
+- `app/` holds routes only, kept thin. Shared parts go in `components/`, hooks in `hooks/`.
+- **One API client** for every service: base address, JSON, timeouts, the error format, the token and its refresh. Screens never call `fetch` themselves.
+- **One settings file** for numbers that aren't approved (reroute 30 m, 10 s, 15 s; converter 15 m; and so on).
+- **One converter** between latitude/longitude and the model, and one internal coordinate type.
+- Colors and icons only by name, from the theme and the icon component. No hex codes in screens.
+- Build the shared screens (`SignIn`, `NoMatch`, `Offline`, `Empty`, `Refused`, `Block`, `Closed`) and the route screen once, and reuse them.
+- Few dependencies. Check that a native package supports the project's Expo version, and install it with `npx expo install`. Read the docs for **that** version, not from memory.
+
+## Build order
+
+| Step | Read | Progress |
+| --- | --- | --- |
+| 1. Foundation: Expo upgrade, test builds, theme, icons, five tabs, API client | `02` | Expo 58 upgrade and system fonts done Dec 24, 2026, not yet seen on a phone. Rest not started |
+| 2. Map | `03` | Not started |
+| 3. Directions | `04` | Not started |
+| 4. MavPulse, events and Grubs | `05`, `06` | Not started |
+| 5. Login and safety | `10` | Not started |
+| 6. Social board and photos | `11`, `13` | Not started |
+| 7. Marketplace | `12` | Not started |
+| 8. Test and freeze | `14` | Not started |
+
+Each file ends with "Done when" checks. The dates in `revamp/README.md` have slipped, so agree on what comes next with the developer. If time runs short, cut in this order and say so: marketplace filters, social search, study spots and parking on the map, driving directions. Never tests, privacy rules or step-free routes.
+
+**Ask the developer before step 1:**
+- `ios.bundleIdentifier` and `android.package` (they can't change after release), and the display name.
+- Which Android phone they test on, and whether they have an Apple developer account. They have a Google one.
+
+**Decided Dec 24, 2026:** Expo 58. System fonts as in the designs: San Francisco on iPhone, Roboto on Android. No Montserrat, and no bundled font on iPhone (Inter in the design pages only stands in for San Francisco).
+
+**First risk to check:** `uta_campus_mobile.glb` needs a meshopt decoder that uses WebAssembly, which React Native may not have. Try it on both phones. If it fails, use `uta_campus_mobile_plain.glb` and say so. If both fail, stop.
+
+## Design in short
+
+- **Native on each phone:** Liquid Glass through `expo-glass-effect` on iOS 26, with a solid fallback; Material 3 on Android, dynamic color off. Copy the design pages' sizes and wording, not their HTML.
+- **Tabs, always all five:** Map, On Campus, Grubs, Market, Social. MavPulse has no tab: it's the "Right now" line and sheet on the map.
+- **Main colors:** UTA Blue `#0064B1` (buttons, selected tab, routes); orange `#F58025` (Report, closed paths) with `#061F33` on top, never white and **never for text**; headings `#003865`; text `#061F33`. The full palette and icon table are in `revamp/02-app-foundation.md`.
+- **Icons:** SF Symbols on iPhone, Material Symbols Rounded on Android. No Ionicons.
+- **Accessibility:** WCAG 2.1 AA, VoiceOver and TalkBack, reduced motion. Search and building details work without the 3D map.
+
+## The model
+
+- Y is up, north is **+Z**, east is **-X**, 1 unit is about 225 m.
+- `userData.buildings` on the `Buildings` node lists 131 buildings (`name`, `abbr`, `type`, `floors`, `height_m`, `center`, `label_point`, `generic`). 40 are generic: they have no real name, so leave them out of search and of the post location picker.
+- Buildings are merged meshes: find the tapped one from the vertex attribute `_building_id`. Check whether it starts at 0.
+- Hide the model's `Labels` node; draw upright labels in the app.
+- The 91 named buildings match Social's `buildingName` list exactly (checked Dec 24, 2026), so send the model's name unchanged.
+
+## The API
+
+Base address: `https://api.mavnav.online`, to be read from `EXPO_PUBLIC_API_URL`. All five services answered there on Dec 24, 2026.
+
+| Service | Path | Login | Full reference, in `mavnav-services/` |
+| --- | --- | --- | --- |
+| Accounts | `/mavnav/account` | Yes, except sign-in, refresh, sign-out and web deletion | `README.md`, `accounts-service/AGENTS.md` |
+| Social | `/mavnav/social` | Yes | `social-service/README.md` |
+| Marketplace | `/mavnav/market` | Yes | `market-service/README.md` |
+| MavPulse | `/mavnav/pulse` | No | `mav-pulse/README.md` |
+| Routes | `POST /mavnav/route` | No | `routing/README.md` |
+
+Events come straight from `https://events.uta.edu/api/2/events`, not through the gateway.
+
+### Everywhere
+
+- Errors are `{"error": "snake_case_code", "message": "A plain sentence."}`. Decide by `error`; `message` can be shown. Some carry more: `code_wrong` has `triesLeft`, `photo_refused` has `position`.
+- Social and Marketplace lists are `{"items", "nextCursor"}`, 20 at a time. Pass `nextCursor` back as `before`; never build one.
+- **Coordinates are named differently:** Routes uses `{lat, lon}`, MavPulse uses `latitude` and `longitude`, and its road work `lines` are `[latitude, longitude]` pairs. Convert at the API client.
+
+### Sign-in and sessions
+
+1. `POST /login/code` with `{email}`, then `POST /login/verify` with `{email, code}`: a 6-digit code, 10 minutes, 5 tries, 5 codes an hour per address.
+2. Verify returns `accessToken`, `expiresInSeconds`, `refreshToken`, and `aliasNeeded`, `graduationNeeded`, `utaAffirmationNeeded`: show those steps when true. Terms are accepted before the first post, comment, listing or message.
+3. The access token lasts 15 minutes. **Each refresh token works once:** run one refresh at a time, let other requests wait for it, and save the new pair before using it. Two refreshes at once sign the student out.
+4. On refresh, `recheck_needed` means confirm the email again with a new code; `session_ended` means sign in again. If the network failed, keep the tokens and try later: that isn't a sign-out.
+5. A new alias reaches Social after a short delay (it's sent every 15 seconds), so `profile_missing` right after sign-up means wait and retry.
+
+### Social and Marketplace
+
+- Posts and listings are published as `multipart/form-data`, with `photos` and `thumbnails` in the same order: at most 4, 200 KB each, 20 KB per thumbnail. **Rotate and shrink on the phone first:** the services remove the orientation data. Keep the draft when sending fails.
+- Photo addresses are paths on the gateway and need the `Authorization` header, so the image component must send it.
+- A new block takes up to a minute to apply on the server; hide the student in the app at once.
+
+### MavPulse
+
+- `GET /conditions` is one request for everything. `placeId` in a report comes from it (`closurePlaces` for closures).
+- The hidden `code` is random, 16 to 64 characters, made once per install. Never make it from anything about the phone or the student, never show it, and never send it with a login.
+- **Crossings go in the Right now sheet, never on the map.** A crossing's `slug` is what Routes takes in `blocked`. Whether `reported` and `likely` ones count as blocked for a route, or only `confirmed`, is for the developer to decide.
+- Shuttles: ask only while a shuttle screen is open, at most every 10 seconds. A bus can be `stale`.
+
+### Routes
+
+- `{mode: walk|ride|drive, stepFree, blocked, from, to}`, only within Dallas-Fort Worth. Returns `meters`, `minutes`, `warning`, `credit` and `legs` with `points` and `steps`.
+- Show `warning: blocked_crossing_on_route`, and any step with `stairs: true`.
+- **The `park` point isn't built.** Driving ends at the nearest street and finishes on foot. Ending at a lot or bike rack (FR-24, FR-30) needs a change in Routes: ask first.
+- On `routing_unavailable`, `outside_area` or no answer, offer Apple or Google Maps.
