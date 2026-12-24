@@ -1,53 +1,41 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
+/** UTA's published colors. Screens use these names, never hex codes. */
 export const Colors = {
-  light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
-  },
-};
+  /** UTA Blue: buttons, selected tab, routes, building pointer. */
+  blue: '#0064B1',
+  /** Report button and closed paths. Put `text` on top, never white. Never use it for text. */
+  orange: '#F58025',
+  /** Orange that has to carry white, such as a close button. */
+  orangeDark: '#C45517',
+  /** Headings and icons. */
+  heading: '#003865',
+  /** Main text and night screens, in place of black. */
+  text: '#061F33',
+  textSecondary: '#5B6770',
+  disabled: '#A2AAAD',
+  line: '#D0D3D4',
+  white: '#FFFFFF',
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
+  /** Cards, the Android tab bar, and screen backgrounds on iPhone. */
+  surface: '#E7F0F6',
+  /** Android buttons and highlights, icon circles. */
+  tint: '#CDE0EE',
+  soft: '#BDD6E6',
+  /** Blue on dark screens. */
+  blueOnDark: '#7BAFD4',
+
+  // Only where the color carries the meaning.
+  /** Blocked crossing, End. */
+  danger: '#D50032',
+  studySpot: '#228848',
+  event: '#6B3077',
+  /** Text on pale red. */
+  dangerText: '#672146',
+
+  // These differ between the iPhone and Android designs.
+  screen: Platform.select({ android: '#F8FBFD', default: '#E7F0F6' }),
+  secondaryButton: Platform.select({ android: '#CDE0EE', default: 'rgba(0, 100, 177, 0.14)' }),
+} as const;
+
+export type ColorName = keyof typeof Colors;

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components/ui/icon';
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import React, { useState } from 'react';
@@ -63,12 +63,12 @@ export default function OnCampusScreen() {
             />
             {isSearching ? (
               <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={20} color="#ccc" />
+                <Icon name="close" size={20} color="textSecondary" />
               </TouchableOpacity>
             ) : (
               <>
                 <View width={1} height={24} backgroundColor="#eee" marginHorizontal="$3" />
-                <Ionicons name="search" size={20} color="#ccc" />
+                <Icon name="search" size={20} color="textSecondary" />
               </>
             )}
           </View>
@@ -113,7 +113,7 @@ export default function OnCampusScreen() {
               <Text fontSize={18} fontWeight="600" color="#1a1a1a">Search Results</Text>
               {filteredEvents.length === 0 ? (
                 <View padding="$8" alignItems="center">
-                  <Ionicons name="search-outline" size={48} color="#ccc" />
+                  <Icon name="search" size={48} />
                   <Text color="#666" fontSize={16} marginTop="$2">No events found</Text>
                 </View>
               ) : (
@@ -182,11 +182,7 @@ export default function OnCampusScreen() {
                             alignItems="center" 
                             justifyContent="center"
                           >
-                            <Ionicons 
-                              name={isFavorite(item.id) ? "heart" : "heart-outline"} 
-                              size={20} 
-                              color={isFavorite(item.id) ? "#FF4D4D" : "white"} 
-                            />
+                            <Icon name="like" size={20} color="white" filled={isFavorite(item.id)} />
                           </View>
                         </TouchableOpacity>
                       </View>
@@ -205,7 +201,7 @@ export default function OnCampusScreen() {
                         
                         <XStack justifyContent="space-between" alignItems="center">
                           <XStack alignItems="center" space="$1.5">
-                            <Ionicons name="location-outline" size={14} color="#ccc" />
+                            <Icon name="place" size={14} color="line" />
                             <Text color="#ccc" fontSize={13} numberOfLines={1} maxWidth={150}>{item.subtitle}</Text>
                           </XStack>
                         </XStack>
