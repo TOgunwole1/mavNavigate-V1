@@ -9,7 +9,7 @@ import { Linking, Modal, Platform, Pressable, StyleSheet, Text, TextInput, Touch
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 function Model() {
-  const { scene } = useGLTF(require('@/assets/models/university.glb'));
+  const { scene } = useGLTF(require('@/assets/models/university.glb') as string);
   return <primitive object={scene} scale={0.5} />;
 }
 
@@ -34,6 +34,18 @@ export default function MapScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
+  const fetchWeather = async (lat: number, lon: number) => {
+    try {
+      const response = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&temperature_unit=fahrenheit`
+      );
+      const data = await response.json();
+      setWeather(data.current_weather);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   useEffect(() => {
     // Update time every minute
     const timer = setInterval(() => setCurrentTime(new Date()), 60000);
@@ -54,18 +66,6 @@ export default function MapScreen() {
 
     return () => clearInterval(timer);
   }, []);
-
-  const fetchWeather = async (lat: number, lon: number) => {
-    try {
-      const response = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&temperature_unit=fahrenheit`
-      );
-      const data = await response.json();
-      setWeather(data.current_weather);
-    } catch (error) {
-      console.error(error);
-    }
-  };
 
   const getWeatherIcon = (code: number) => {
     if (code === 0) return 'sunny';
