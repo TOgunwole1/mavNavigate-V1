@@ -51,7 +51,7 @@ export default function TabLayout() {
             intensity={Platform.OS === "ios" ? 90 : 100}
             tint={isDark ? "dark" : "light"}
             style={[
-              StyleSheet.absoluteFillObject,
+              StyleSheet.absoluteFill,
               { borderRadius: 35, overflow: "hidden" },
             ]}
           />
@@ -73,7 +73,7 @@ export default function TabLayout() {
               <IconSymbol
                 size={24}
                 name={focused ? "map.fill" : "map"}
-                color={color}
+                color={color as string}
               />
             </View>
           ),
@@ -88,7 +88,7 @@ export default function TabLayout() {
               <IconSymbol
                 size={24}
                 name={focused ? "building.2.fill" : "building.2"}
-                color={color}
+                color={color as string}
               />
             </View>
           ),
@@ -103,7 +103,7 @@ export default function TabLayout() {
               <IconSymbol
                 size={24}
                 name={focused ? "fork.knife" : "fork.knife"}
-                color={color}
+                color={color as string}
               />
             </View>
           ),
