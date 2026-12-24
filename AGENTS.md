@@ -62,11 +62,12 @@ npm install
 npm start            # Expo dev server, then scan the code
 npx tsc --noEmit
 npm run lint
+npm test
 ```
 
 - `tsc` and lint don't depend on each other: run them side by side.
-- **Baseline, Dec 24, 2026 (Expo 58):** `tsc` is clean. Lint has 9 warnings and no errors. Add none. `npx expo-doctor` passes; run it after changing dependencies.
-- **No tests yet.** The coordinate converter, search, tapping all 131 buildings, event sorting and the session refresh need automated ones. Propose a test setup with the first of them.
+- **Baseline, Dec 24, 2026 (Expo 58):** `tsc` is clean. Lint has 8 warnings and no errors. Add none. `npx expo-doctor` passes; run it after changing dependencies.
+- **Tests** are in `tests/` and run on Node's own test runner, for code that doesn't import React Native (such code uses relative imports ending in `.ts`). The session refresh and API client have them. The map converter, search, tapping all 131 buildings and event sorting still need them.
 - After changing `.env` or `babel.config.js`, restart with `npx expo start -c`.
 
 ## The code today
@@ -77,9 +78,11 @@ Expo 58, React Native 0.88, React 19.3, expo-router 58 (typed routes), TypeScrip
 | --- | --- |
 | `app/(tabs)/map.tsx` | Draws the old 47.7 MB `university.glb`. Search and taps do nothing; it asks for location on opening, sends the position to a weather site, and redraws all the time. To be rebuilt |
 | `app/(tabs)/on-campus.tsx`, `app/event/[id].tsx`, `hooks/useEvents.ts` | Events, search and saving work. The filters, Directions and the error state don't |
-| `app/(tabs)/grubs.tsx` | Four made-up deals. Remove them; show "No deals right now" |
-| `constants/supabaseClient.ts`, `constants/buildings.ts`, `constants/buildingMeshes.ts` | Unused and wrong. Delete with the foundation step; never take data from them |
-| `constants/theme.ts` | Expo's template colors, to be replaced by the UTA palette |
+| `app/(tabs)/grubs.tsx`, `market.tsx`, `social.tsx` | "No deals right now", and the signed out screen without its Sign in button until step 5 |
+| `constants/theme.ts`, `constants/settings.ts` | The UTA palette by name; numbers that may change |
+| `components/ui/icon-names.ts` | Every icon by meaning. Android draws them from `assets/fonts` (Rounded, cut down to these icons; how to add one is in its README) |
+| `components/message-screen.tsx`, `components/sign-in-prompt.tsx` | The shared signed out, empty, no match and didn't load layout |
+| `lib/api/`, `lib/coordinates.ts` | The API client, the session and the coordinate type. The address comes from `.env.local` (see `.env.example`) |
 | `eas.json` | Empty |
 
 File by file: `revamp/01-current-state.md`.
@@ -98,7 +101,7 @@ File by file: `revamp/01-current-state.md`.
 
 | Step | Read | Progress |
 | --- | --- | --- |
-| 1. Foundation: Expo upgrade, test builds, theme, icons, five tabs, API client | `02` | Expo 58 upgrade and system fonts done Dec 24, 2026, not yet seen on a phone. Rest not started |
+| 1. Foundation: Expo upgrade, test builds, theme, icons, five tabs, API client | `02` | Expo 58 upgrade and system fonts done Dec 24, 2026, not yet seen on a phone. Theme, icons, five tabs, shared message screen and API client written Dec 24, on `foundation`: checked and bundled, not seen on a phone. Left: test builds, app IDs and name, opening screen and app icon, secure token storage |
 | 2. Map | `03` | Not started |
 | 3. Directions | `04` | Not started |
 | 4. MavPulse, events and Grubs | `05`, `06` | Not started |
