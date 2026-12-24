@@ -76,6 +76,7 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 18, 2026 | Spoken directions for driving, riding and walking (FR-33) come after the first build |
 | Dec 18, 2026 | Upgrade Expo from 54 to 55 or later, before building screens |
 | Dec 24, 2026 | Expo version: 58 |
+| Dec 24, 2026 | The app ships `uta_campus_mobile_plain.glb`: `expo-gl` can't read the smaller model's WebP textures |
 | Dec 24, 2026 | Fonts: each phone's system font, as in the designs. Montserrat is removed |
 | Dec 18, 2026 | UTA has given permission for the marketplace and for Blaze |
 | Dec 18, 2026 | Shuttles (MP-18) are in this build |
