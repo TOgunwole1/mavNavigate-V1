@@ -105,3 +105,40 @@ export function holdGround(ground: Ground, point: Point, view: MapView, screen: 
   const now = groundAt(point, view, screen);
   return { ...view, x: view.x + ground.x - now.x, z: view.z + ground.z - now.z };
 }
+
+export type Area = { left: number; top: number; right: number; bottom: number };
+
+/** The closest view that shows every place inside `area` of the screen, keeping the map's angle. */
+export function fitView(
+  places: Ground[],
+  area: Area,
+  view: MapView,
+  screen: Screen,
+  limits: Limits
+): MapView {
+  const xs = places.map((place) => place.x);
+  const zs = places.map((place) => place.z);
+  const middle = {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    z: (Math.min(...zs) + Math.max(...zs)) / 2,
+  };
+  const point = { x: (area.left + area.right) / 2, y: (area.top + area.bottom) / 2 };
+  let fitted = view;
+  for (let distance = limits.minDistance; ; distance *= 1.06) {
+    fitted = limitView(
+      holdGround(middle, point, { ...view, distance: Math.min(distance, limits.maxDistance) }, screen),
+      limits
+    );
+    const inside = places.every((place) => {
+      const at = screenAt({ ...place, y: 0 }, fitted, screen);
+      return (
+        at !== null &&
+        at.x >= area.left &&
+        at.x <= area.right &&
+        at.y >= area.top &&
+        at.y <= area.bottom
+      );
+    });
+    if (inside || distance >= limits.maxDistance) return fitted;
+  }
+}

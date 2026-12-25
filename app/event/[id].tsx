@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -21,6 +22,10 @@ import { RoundButton } from '@/components/ui/round-button';
 import { Colors } from '@/constants/theme';
 import { useEvent, type Event } from '@/hooks/useEvents';
 import { useFavorites } from '@/hooks/useFavorites';
+import { BUILDINGS } from '@/lib/buildings';
+import { buildingInPlace } from '@/lib/event-building';
+import { placeSearchUrl } from '@/lib/routes';
+import { planTrip } from '@/lib/trip';
 
 const android = Platform.OS === 'android';
 const BUTTON = android ? 48 : 44;
@@ -62,6 +67,18 @@ function EventPage({ event, onBack }: { event: Event; onBack: () => void }) {
   const saved = isFavorite(event.id);
   const [photoHeight, setPhotoHeight] = useState(Infinity);
   const [pastPhoto, setPastPhoto] = useState(false);
+  const router = useRouter();
+  const directions = (place: string) => {
+    const building = buildingInPlace(place, BUILDINGS);
+    if (building) {
+      planTrip(building.id);
+      router.dismissTo('/map');
+      router.navigate('/directions');
+      return;
+    }
+    // Not on the campus map, so look it up in the phone's own map app.
+    void Linking.openURL(placeSearchUrl(android ? 'google' : 'apple', place)).catch(() => {});
+  };
   const topHeight = insets.top + BUTTON + 12;
 
   return (
@@ -115,8 +132,9 @@ function EventPage({ event, onBack }: { event: Event; onBack: () => void }) {
         />
       </View>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
-        {/* Opens the route screen once directions exist (step 3). */}
-        <Button label="Directions" icon="myPosition" onPress={() => {}} />
+        {event.place !== '' && (
+          <Button label="Directions" icon="myPosition" onPress={() => directions(event.place)} />
+        )}
       </View>
     </View>
   );

@@ -27,7 +27,7 @@ Things only the developer can decide or supply. Don't build any of these on a gu
 ## Architecture and data
 
 - Where backups are copied to, off the server (`09`)
-- Where do the off-campus street map's tiles come from? (`04`)
+- Do Google's terms allow its map next to our 3D campus in one Android app? If not, which map does Android use off campus? (`04`)
 
 ## Product and policy
 
@@ -107,6 +107,8 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 18, 2026 | Every public address is under `/mavnav/<service>/` (route, pulse, account, social, market), the requirements' addresses included; no version number |
 | Dec 18, 2026 | Photos on the server's disk, capped at 10 GB |
 | Dec 18, 2026 | Blocked-crossing fix deployed on the route server; `live.mjs` all pass |
+| Dec 24, 2026 | Off campus, try `react-native-maps` (Apple's map on iPhone, Google's on Android) instead of MapLibre, tested in Expo Go. Routes still come from our own service |
+| Dec 24, 2026 | Routes on campus use the same street map as off campus, instead of the 3D campus. The 3D campus stays for browsing |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
 | — | Aliases, not real names; personal details only in private chats |
 | — | Postgres for the social board in version 1 |

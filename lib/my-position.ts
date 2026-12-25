@@ -1,4 +1,4 @@
-import { Accuracy, watchPositionAsync } from 'expo-location';
+import { Accuracy, hasServicesEnabledAsync, watchPositionAsync } from 'expo-location';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { Settings } from '@/constants/settings';
@@ -13,6 +13,8 @@ export type MyPosition =
       ground: Ground;
       /** 0 on campus. */
       metersAway: number;
+      /** When the phone said so. */
+      seenAt: number;
       /** Moves the map here: the first time, and when the student asks again. */
       center: boolean;
     };
@@ -52,15 +54,26 @@ function watch() {
   };
   const timer = setTimeout(fail, Settings.position.giveUpMs);
 
-  watchPositionAsync(
-    { accuracy: Accuracy.High, distanceInterval: Settings.position.everyMeters },
-    ({ coords }) => {
-      if (stopped) return;
-      const ground = toGround(coords);
-      const metersAway = metersOffCampus(ground, Settings.map.limits);
-      set({ status: 'on', ground, metersAway, center: position.status === 'finding' });
-    }
-  ).then((subscription) => {
+  const start = async () => {
+    // Android would also ask to share location data with Google, and give no position to someone who
+    // refuses. GPS works without it, so let Android ask only when location is off altogether.
+    const mayShowUserSettingsDialog = !(await hasServicesEnabledAsync());
+    return watchPositionAsync(
+      {
+        accuracy: Accuracy.High,
+        distanceInterval: Settings.position.everyMeters,
+        mayShowUserSettingsDialog,
+      },
+      ({ coords }) => {
+        if (stopped) return;
+        const ground = toGround(coords);
+        const metersAway = metersOffCampus(ground, Settings.map.limits);
+        const center = position.status === 'finding';
+        set({ status: 'on', ground, metersAway, seenAt: Date.now(), center });
+      }
+    );
+  };
+  start().then((subscription) => {
     if (stopped) subscription.remove();
     else stopWatching = () => subscription.remove();
   }, fail);
