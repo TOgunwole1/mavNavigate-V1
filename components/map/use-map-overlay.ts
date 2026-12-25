@@ -13,15 +13,20 @@ const { chooseEveryMs, ...rules } = Settings.map.labels;
 
 /**
  * Keeps the names and the pointer on their buildings, and the student's dot on `here`.
+ * `bearing` is the way the student is going, for the arrow in place of the dot.
  * Names keep clear of the pointer on the chosen building.
  * Call `follow` for every frame drawn.
  */
-export function useMapOverlay(here: Ground | null, chosenId?: number) {
+export function useMapOverlay(here: Ground | null, chosenId?: number, bearing?: number) {
   const herePlace = useSharedValue<number[]>([]);
   const hereRef = useRef(here);
   useEffect(() => {
     hereRef.current = here;
   }, [here]);
+  const bearingRef = useRef(bearing);
+  useEffect(() => {
+    bearingRef.current = bearing;
+  }, [bearing]);
   const chosenRef = useRef(chosenId);
   useEffect(() => {
     chosenRef.current = chosenId;
@@ -46,7 +51,7 @@ export function useMapOverlay(here: Ground | null, chosenId?: number) {
       places.set(next);
 
       const me = hereRef.current && screenAt({ ...hereRef.current, y: 0 }, view, screen);
-      if (me) herePlace.set([me.x, me.y]);
+      if (me) herePlace.set([me.x, me.y, (bearingRef.current ?? 0) - view.heading]);
       else if (hereRef.current) herePlace.set([]);
 
       const chosen = chosenRef.current;

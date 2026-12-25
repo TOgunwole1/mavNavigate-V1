@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { TabIcons, TabIconsFilled } from '@/components/ui/icon-font';
 import { ICONS, type IconName } from '@/components/ui/icon-names';
 import { Colors } from '@/constants/theme';
+import { useTrip } from '@/lib/trip';
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: 'map', label: 'Map', icon: 'map' },
@@ -18,8 +19,10 @@ const ios = Platform.OS === 'ios';
 
 /** Each phone's own tab bar: Liquid Glass on iOS 26, Material 3 on Android. */
 export default function TabLayout() {
+  const going = useTrip()?.going ?? false;
   return (
     <NativeTabs
+      hidden={going}
       // Every color is set, so Android never falls back to the wallpaper's colors.
       backgroundColor={ios ? undefined : Colors.surface}
       indicatorColor={Colors.tint}

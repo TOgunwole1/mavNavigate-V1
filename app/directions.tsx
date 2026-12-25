@@ -1,0 +1,296 @@
+import { getForegroundPermissionsAsync } from 'expo-location';
+import { useRouter } from 'expo-router';
+import { useEffect, type ReactNode } from 'react';
+import { ActivityIndicator, Linking, Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ModeButtons } from '@/components/route/mode-buttons';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { RoundButton } from '@/components/ui/round-button';
+import { Colors } from '@/constants/theme';
+import { toCoordinate } from '@/lib/campus-coordinates';
+import { showMyPosition, useMyPosition } from '@/lib/my-position';
+import { clockText, distanceText, minutesText, outsideMapUrl, type TravelMode } from '@/lib/routes';
+import {
+  answerFor,
+  changeTrip,
+  currentTrip,
+  endTrip,
+  loadRoute,
+  placeOf,
+  useTrip,
+  type Trip,
+} from '@/lib/trip';
+
+const ios = Platform.OS === 'ios';
+const MODES: TravelMode[] = ['walk', 'ride', 'drive'];
+
+/** The sheet under the map: how to travel, how long it takes, and Start. */
+export default function DirectionsScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const trip = useTrip();
+  // The map follows the phone. This only reads what it found.
+  const position = useMyPosition(false);
+
+  const from = trip?.from;
+  const to = trip?.to;
+  const mode = trip?.mode;
+  const stepFree = trip?.stepFree;
+
+  useEffect(() => {
+    // Closing the sheet drops the plan, unless Start was pressed.
+    return () => {
+      if (!currentTrip()?.going) endTrip();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (currentTrip()?.from) return;
+    let closed = false;
+    void getForegroundPermissionsAsync()
+      .catch(() => null)
+      .then((allowed) => {
+        if (closed) return;
+        if (allowed?.granted) showMyPosition();
+        else router.navigate({ pathname: '/location', params: { route: '1' } });
+      });
+    return () => {
+      closed = true;
+    };
+  }, [router]);
+
+  useEffect(() => {
+    if (from !== null || position.status !== 'on') return;
+    const at = toCoordinate(position.ground);
+    changeTrip({ from: { kind: 'here', at, metersAway: position.metersAway } });
+  }, [from, position]);
+
+  useEffect(() => {
+    void loadRoute();
+  }, [from, to, mode, stepFree]);
+
+  if (!trip) return null;
+  return (
+    <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]}>
+      <Content
+        trip={trip}
+        finding={position.status === 'finding'}
+        failed={position.status === 'failed'}
+        onStart={() => {
+          changeTrip({ going: true });
+          router.dismissTo('/map');
+        }}
+        onChooseStart={() => router.navigate('/start')}
+        onClose={() => router.back()}
+      />
+    </View>
+  );
+}
+
+type ContentProps = {
+  trip: Trip;
+  finding: boolean;
+  failed: boolean;
+  onStart: () => void;
+  onChooseStart: () => void;
+  onClose: () => void;
+};
+
+function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: ContentProps) {
+  const answer = answerFor(trip);
+
+  if (answer?.status === 'failed' && answer.reason === 'stairs') {
+    return (
+      <>
+        <View style={styles.circle}>
+          <Icon name="stepFree" size={32} color="text" />
+        </View>
+        <Heading
+          title="No step-free route found"
+          body="Every route we know to this building has stairs. We won’t send you up stairs without asking."
+        />
+        <Button label="Choose another start" onPress={onChooseStart} />
+        <Button
+          label="Show the route with stairs"
+          kind="secondary"
+          onPress={() => changeTrip({ stepFree: false })}
+        />
+      </>
+    );
+  }
+
+  if (answer?.status === 'failed') {
+    // Asking again can't help from outside the area the service covers.
+    const outside = answer.reason === 'outside';
+    const open = (app: 'apple' | 'google') => {
+      const start = trip.from?.kind === 'building' ? placeOf(trip.from.id) : null;
+      const url = outsideMapUrl(app, { mode: trip.mode, to: placeOf(trip.to), from: start });
+      void Linking.openURL(url).catch(() => {});
+    };
+    return (
+      <>
+        <Heading
+          title="We can’t draw this route right now"
+          body={
+            outside
+              ? 'Open it in another app, or choose another start.'
+              : 'Open it in another app, or try again.'
+          }>
+          <RoundButton icon="close" label="Close" plain={!ios} onPress={onClose} />
+        </Heading>
+        {Platform.OS !== 'android' && (
+          <Button label="Open in Apple Maps" onPress={() => open('apple')} />
+        )}
+        <Button
+          label="Open in Google Maps"
+          kind={Platform.OS === 'android' ? 'primary' : 'secondary'}
+          onPress={() => open('google')}
+        />
+        {outside ? (
+          <Button label="Choose another start" kind="secondary" onPress={onChooseStart} />
+        ) : (
+          <Button label="Try again" kind="secondary" onPress={() => void loadRoute(true)} />
+        )}
+      </>
+    );
+  }
+
+  const times = Object.fromEntries(
+    MODES.flatMap((mode) => {
+      const known = answerFor(trip, mode);
+      return known?.status === 'ready' ? [[mode, minutesText(known.route.minutes)]] : [];
+    })
+  );
+  const ready = answer?.status === 'ready' ? answer : null;
+
+  return (
+    <>
+      <ModeButtons selected={trip.mode} times={times} onPress={(mode) => changeTrip({ mode })} />
+      {ready ? (
+        <View accessible accessibilityLiveRegion="polite" style={styles.summary}>
+          <Text style={styles.minutes}>{minutesText(ready.route.minutes)}</Text>
+          <Text style={styles.facts}>
+            {distanceText(ready.route.meters)} · arrive{' '}
+            {clockText(ready.askedAt + ready.route.minutes * 60_000)}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.summary}>
+          {trip.from || finding ? (
+            <ActivityIndicator accessibilityLabel="Loading" color={Colors.blue} />
+          ) : (
+            <Text style={styles.facts}>
+              {failed ? 'Your location didn’t load' : 'Choose a start building'}
+            </Text>
+          )}
+        </View>
+      )}
+      {ready?.route.stairs && <Warning icon="closedPath" text="This route has stairs." />}
+      {ready?.route.blockedCrossing && (
+        <Warning icon="crossing" text="This route uses a blocked crossing." />
+      )}
+      <View style={styles.option}>
+        <Icon name="stepFree" size={24} color="heading" />
+        <View style={styles.words}>
+          <Text style={styles.optionTitle}>Step-free route</Text>
+          <Text style={styles.optionText}>No stairs</Text>
+        </View>
+        <Switch
+          accessibilityLabel="Step-free route"
+          value={trip.stepFree}
+          onValueChange={(on) => changeTrip({ stepFree: on })}
+          trackColor={{ true: Colors.blue, false: Colors.disabled }}
+          thumbColor={Colors.white}
+        />
+      </View>
+      {ready ? (
+        <Button label="Start" icon="myPosition" onPress={onStart} />
+      ) : (
+        !trip.from && !finding && <Button label="Choose a start" onPress={onChooseStart} />
+      )}
+      {ready && <Text style={styles.credit}>{ready.route.credit}</Text>}
+    </>
+  );
+}
+
+function Heading({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return (
+    <View style={styles.top}>
+      <View style={styles.words}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
+        <Text style={styles.body}>{body}</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Warning({ icon, text }: { icon: 'closedPath' | 'crossing'; text: string }) {
+  return (
+    <View accessible accessibilityRole="alert" style={styles.warning}>
+      <Icon name={icon} size={24} color="dangerText" />
+      <Text style={styles.warningText}>{text}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: { paddingTop: 28, paddingHorizontal: 16, gap: 8 },
+  circle: {
+    width: 56,
+    height: 56,
+    marginLeft: 4,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.orange,
+  },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginLeft: 4, marginBottom: 6 },
+  words: { flex: 1 },
+  title: {
+    fontSize: ios ? 26 : 28,
+    lineHeight: ios ? 30 : 34,
+    fontWeight: ios ? '700' : '600',
+    color: Colors.text,
+  },
+  body: { marginTop: 4, fontSize: 15, lineHeight: 21, color: Colors.textSecondary },
+  summary: {
+    minHeight: 36,
+    marginTop: 8,
+    marginHorizontal: 4,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    columnGap: 10,
+  },
+  minutes: { fontSize: 30, fontWeight: ios ? '700' : '600', color: Colors.text },
+  facts: { fontSize: 16, color: Colors.textSecondary },
+  option: {
+    minHeight: 64,
+    marginBottom: 4,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 22,
+    backgroundColor: ios ? Colors.white : Colors.surface,
+  },
+  optionTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
+  optionText: { fontSize: 14, color: Colors.textSecondary },
+  warning: {
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    borderRadius: 22,
+    backgroundColor: Colors.dangerSoft,
+  },
+  warningText: { flex: 1, fontSize: 16, color: Colors.dangerText },
+  credit: { marginTop: 2, fontSize: 12, color: Colors.textSecondary, textAlign: 'center' },
+});

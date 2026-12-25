@@ -3,7 +3,7 @@ import {
   requestForegroundPermissionsAsync,
   type LocationPermissionResponse,
 } from 'expo-location';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,8 @@ import { showMyPosition } from '@/lib/my-position';
 /** Says why the app wants the phone's location, before the phone itself asks. */
 export default function LocationScreen() {
   const router = useRouter();
+  /** Set when a route needs a start, which can also be a building. */
+  const { route } = useLocalSearchParams<{ route?: string }>();
   const insets = useSafeAreaInsets();
   // After a refusal the phone may not ask again, and only its settings can change the answer.
   const [refused, setRefused] = useState(false);
@@ -76,6 +78,13 @@ export default function LocationScreen() {
       ) : (
         <Button label="Continue" onPress={() => void ask()} />
       )}
+      {route && (
+        <Button
+          label="Choose a start building instead"
+          kind="secondary"
+          onPress={() => router.replace('/start')}
+        />
+      )}
     </View>
   );
 }
@@ -83,7 +92,7 @@ export default function LocationScreen() {
 const ios = Platform.OS === 'ios';
 
 const styles = StyleSheet.create({
-  sheet: { paddingTop: 28, paddingHorizontal: 16 },
+  sheet: { paddingTop: 28, paddingHorizontal: 16, gap: 8 },
   circle: {
     width: 60,
     height: 60,
@@ -93,12 +102,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.blue,
   },
-  words: { marginTop: 14, marginHorizontal: 4 },
+  words: { marginTop: 6, marginHorizontal: 4 },
   heading: { fontSize: ios ? 26 : 28, fontWeight: ios ? '700' : '600', color: Colors.text },
   body: { marginTop: 4, fontSize: 15, lineHeight: 21, color: Colors.textSecondary },
   promise: {
-    marginTop: 14,
-    marginBottom: 18,
+    marginTop: 6,
+    marginBottom: 10,
     paddingVertical: 13,
     paddingHorizontal: 16,
     borderRadius: 20,
