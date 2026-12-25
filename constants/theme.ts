@@ -40,7 +40,17 @@ export const Colors = {
   /** Text on pale red. */
   dangerText: '#672146',
   dangerSoft: '#F9D3DC',
+  /** Behind `dangerSoft` text on the night map. */
+  dangerNight: '#8E2C48',
+  /** Nothing wrong: a clear crossing, all quiet. */
+  clear: '#1B6B39',
+  clearOnDark: '#CDE7D5',
+  /** Behind `text`: a place with room, and a busy one. */
+  clearSoft: '#CDE7D5',
+  orangeSoft: '#F8CFA9',
 
+  /** Over the map, behind the Android report menu. */
+  menuVeil: 'rgba(248, 251, 253, 0.9)',
   /** Around the student's position. */
   positionHalo: 'rgba(0, 100, 177, 0.18)',
   /** Behind the 3D campus, and the haze that the city fades into. */

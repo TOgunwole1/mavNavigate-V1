@@ -2,18 +2,23 @@ import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import type { IconName } from '@/components/ui/icon-names';
-import { Colors } from '@/constants/theme';
+import { Colors, type ColorName } from '@/constants/theme';
 
 type Props = {
   label: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary';
+  kind?: 'primary' | 'secondary' | 'report';
   icon?: IconName;
 };
 
+const LOOKS: Record<NonNullable<Props['kind']>, [back: ColorName, on: ColorName]> = {
+  primary: ['blue', 'white'],
+  secondary: ['secondaryButton', 'heading'],
+  report: ['orange', 'text'],
+};
+
 export function Button({ label, onPress, kind = 'primary', icon }: Props) {
-  const primary = kind === 'primary';
-  const color = primary ? 'white' : 'heading';
+  const [back, color] = LOOKS[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -21,7 +26,7 @@ export function Button({ label, onPress, kind = 'primary', icon }: Props) {
       android_ripple={{ color: Colors.soft }}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: primary ? Colors.blue : Colors.secondaryButton },
+        { backgroundColor: Colors[back] },
         pressed && Platform.OS !== 'android' && styles.pressed,
       ]}>
       {icon && <Icon name={icon} color={color} />}

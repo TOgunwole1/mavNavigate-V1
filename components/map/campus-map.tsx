@@ -8,6 +8,7 @@ import type { Object3D } from 'three';
 
 import MODEL from '@/assets/models/uta_campus.glb';
 import { MapLabel } from '@/components/map/map-labels';
+import { MapMarker, markerPlace } from '@/components/map/map-marker';
 import { MapPointer } from '@/components/map/map-pointer';
 import { MyPositionDot } from '@/components/map/my-position-dot';
 import { RouteLine } from '@/components/map/route-line';
@@ -22,6 +23,7 @@ import { fitView, screenAt, type Ground, type MapView, type Point, type Screen }
 import { createHaze, createMapCameras } from '@/lib/map-cameras';
 import { createMapGestures, type MapGestures } from '@/lib/map-gestures';
 import type { Selection } from '@/lib/map-selection';
+import type { Marker } from '@/lib/reports';
 
 const { fov, open, opening, haze, limits, focus, fingerRadius, gestures: gestureSettings } = Settings.map;
 const { clear: clearPart, follow: followSettings } = Settings.route;
@@ -36,6 +38,8 @@ type Props = {
   /** The 2D map. */
   flat: boolean;
   selection: Selection | null;
+  /** Live conditions, the ones that matter most first. */
+  markers: Marker[];
   /** The student's place on campus. A new one with `center` moves the map there. */
   here: Ground | null;
   centerHere: boolean;
@@ -46,6 +50,7 @@ type Props = {
   bearing?: number;
   /** A tap on a building, or on open ground (null). */
   onPick: (id: number | null) => void;
+  onMarker: (id: number) => void;
   onReady?: (scene: Object3D) => void;
   /** Called for every frame drawn. The map draws none while nothing changes. */
   onFrame?: () => void;
@@ -54,12 +59,14 @@ type Props = {
 export function CampusMap({
   flat,
   selection,
+  markers,
   here,
   centerHere,
   route,
   following,
   bearing,
   onPick,
+  onMarker,
   onReady,
   onFrame,
 }: Props) {
@@ -67,15 +74,34 @@ export function CampusMap({
   const redrawRef = useRef<() => void>(null);
   const [gestures] = useState(() => createMapGestures(open, limits, gestureSettings));
 
+  const { places, herePlace, shown, markerPlaces, shownMarkers, markerAt, follow } = useMapOverlay(
+    here,
+    markers,
+    selection?.id,
+    bearing
+  );
+  const reducedMotion = useReducedMotion();
+  useEffect(() => redrawRef.current?.(), [markers]);
+
   // Listens once: starting again would drop a tap that is still waiting to be a double tap.
   const onTap = useEffectEvent((point: Point) => {
     const { view, screen } = gestures;
+    const marker = markers.find(({ id }) => id === markerAt(point));
+    if (marker) {
+      // Its sheet covers the lower half, so bring the marker clear of it.
+      const at = screenAt(markerPlace(marker), view, screen);
+      if (!at || at.y > screen.height * 0.45) {
+        const middle = { x: screen.width * focus.across, y: screen.height * focus.down };
+        gestures.flyTo(markerPlace(marker), middle, view.distance, reducedMotion ? 0 : focus.seconds);
+        redrawRef.current?.();
+      }
+      onMarker(marker.id);
+      return;
+    }
     if (sceneRef.current) onPick(pickBuilding(sceneRef.current, point, view, screen, fingerRadius));
   });
   useEffect(() => gestures.listen((point) => onTap(point)), [gestures]);
 
-  const { places, herePlace, shown, follow } = useMapOverlay(here, selection?.id, bearing);
-  const reducedMotion = useReducedMotion();
   const night = useNight();
   const look = SolidMapColors[night ? 'night' : 'day'];
   const flatLook = FlatMapColors[night ? 'night' : 'day'];
@@ -246,6 +272,13 @@ export function CampusMap({
               <MapLabel key={id} id={id} name={BUILDINGS[id].name} places={places} night={night} />
             )
         )}
+        {!arriving &&
+          markers.map(
+            (marker) =>
+              shownMarkers.includes(marker.id) && (
+                <MapMarker key={marker.id} marker={marker} places={markerPlaces} />
+              )
+          )}
         {here && <MyPositionDot place={herePlace} going={following} />}
         {selection && <MapPointer key={selection.id} id={selection.id} places={places} />}
       </View>
