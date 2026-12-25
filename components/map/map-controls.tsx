@@ -41,20 +41,26 @@ export function MapControls({ flat, onFlat, position, onMyPosition, onHidePositi
         pointerEvents={covered ? 'none' : 'box-none'}
         accessibilityElementsHidden={covered}
         style={[styles.bottom, covered && styles.covered]}>
-        <View style={styles.buttons}>
-          <MapButton
-            label={flat ? 'Switch to the 3D map' : 'Switch to the 2D map'}
-            onPress={() => onFlat(!flat)}>
-            <Text maxFontSizeMultiplier={1.2} style={styles.view}>
-              {flat ? '3D' : '2D'}
-            </Text>
-          </MapButton>
-          <MapButton
-            label="My position"
-            busy={position.status === 'finding'}
-            onPress={onMyPosition}>
-            <Icon name="myPosition" size={24} color={ios ? 'blue' : 'heading'} filled />
-          </MapButton>
+        <View pointerEvents="box-none" style={styles.row}>
+          {/* The city around campus comes from their data. */}
+          <Text maxFontSizeMultiplier={1.3} style={styles.credit}>
+            © OpenStreetMap contributors
+          </Text>
+          <View style={styles.buttons}>
+            <MapButton
+              label={flat ? 'Switch to the 3D map' : 'Switch to the 2D map'}
+              onPress={() => onFlat(!flat)}>
+              <Text maxFontSizeMultiplier={1.2} style={styles.view}>
+                {flat ? '3D' : '2D'}
+              </Text>
+            </MapButton>
+            <MapButton
+              label="My position"
+              busy={position.status === 'finding'}
+              onPress={onMyPosition}>
+              <Icon name="myPosition" size={24} color={ios ? 'blue' : 'heading'} filled />
+            </MapButton>
+          </View>
         </View>
         {position.status === 'on' && position.metersAway > 0 && (
           <Notice
@@ -109,9 +115,22 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', left: 0, right: 0 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 12, paddingBottom: 12 },
   covered: { opacity: 0 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+  },
+  credit: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    overflow: 'hidden',
+    fontSize: 11,
+    color: Colors.text,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+  },
   buttons: {
-    alignSelf: 'flex-end',
-    marginRight: 16,
     ...(ios
       ? { borderRadius: 24, backgroundColor: Colors.white, boxShadow: shadow }
       : { gap: 14 }),

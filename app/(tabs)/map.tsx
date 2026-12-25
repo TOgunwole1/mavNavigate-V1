@@ -14,7 +14,7 @@ import { StreetMap } from '@/components/map/street-map';
 import { Button } from '@/components/ui/button';
 import { Colors } from '@/constants/theme';
 import { useGuidance } from '@/hooks/useGuidance';
-import { countTextures, readBuildings } from '@/lib/campus-model';
+import { readBuildings } from '@/lib/campus-model';
 import { selectBuilding, useSelection } from '@/lib/map-selection';
 import { toCoordinate } from '@/lib/campus-coordinates';
 import { hideMyPosition, showMyPosition, useMyPosition } from '@/lib/my-position';
@@ -78,7 +78,6 @@ export default function MapScreen() {
           first ?? {
             ms: Date.now() - startedAt,
             buildings: readBuildings(scene).length,
-            ...countTextures(scene),
           }
       ),
     [startedAt]
