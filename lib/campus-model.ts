@@ -60,6 +60,8 @@ export type SolidColors = {
   roofEdges: string;
   trees: string;
   shadows: string;
+  /** Some windows are lit, or none. */
+  lamps: { bright: string; dim: string; strength: number } | null;
 };
 export type FlatColors = {
   ground: Record<string, string>;
@@ -90,51 +92,113 @@ const PREPARED = 'prepared';
 export function prepareCampus(scene: Object3D, colors: SolidColors) {
   drawFlat(scene, false);
   setRise(scene, 1);
-  if (scene.userData[PREPARED]) return;
-  scene.userData[PREPARED] = true;
+  if (!scene.userData[PREPARED]) {
+    scene.userData[PREPARED] = true;
+    build(scene, colors);
+  }
+  paintCampus(scene, colors);
+}
 
-  eachGround(scene, (mesh, name, order) => {
+/** Gives every part its material, whose colors `paintCampus` sets. */
+function build(scene: Object3D, colors: SolidColors) {
+
+  eachGround(scene, (mesh, _name, order) => {
     mesh.renderOrder = order - GROUND_ORDER.length - 1;
     mesh.material = new MeshBasicMaterial({
-      color: colors.ground[name] ?? 'white',
       depthWrite: false,
       side: DoubleSide,
     });
   });
-  const city = new MeshBasicMaterial({ color: colors.city, vertexColors: true, side: DoubleSide });
+  const city = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
   eachMesh(scene, 'City_Buildings', (mesh) => {
     mesh.material = city;
   });
-  const trees = new MeshLambertMaterial({ color: colors.trees, vertexColors: true });
+  const trees = new MeshLambertMaterial({ vertexColors: true });
   eachMesh(scene, 'Trees', (mesh) => {
     mesh.material = trees;
   });
 
   const windows = {
-    plain: windowTexture(colors.windows.plain, { across: [16, 48], up: [32, 94] }),
-    glass: windowTexture(colors.windows.glass, { across: [4, 60], up: [14, 114] }),
+    plain: windowTexture(colors.windows.plain, WINDOWS.plain),
+    glass: windowTexture(colors.windows.glass, WINDOWS.glass),
   };
   eachMesh(scene, 'Buildings', (mesh) => {
     if (mesh.name === 'Buildings_Roofs') {
-      mesh.material = new MeshLambertMaterial({ color: colors.roofs });
+      mesh.material = new MeshLambertMaterial();
       return;
     }
-    const kind = /glass/.test(mesh.name) ? 'glass' : /red/.test(mesh.name) ? 'red' : 'tan';
     mesh.material = new MeshLambertMaterial({
-      color: colors.walls[kind],
-      map: kind === 'glass' ? windows.glass : windows.plain,
+      map: wallKind(mesh) === 'glass' ? windows.glass : windows.plain,
       vertexColors: true,
     });
   });
   const edges = scene.getObjectByName('Roof_Edges') as LineSegments | undefined;
-  if (edges) edges.material = new LineBasicMaterial({ color: colors.roofEdges });
+  if (edges) edges.material = new LineBasicMaterial();
 
   // Nothing in the model moves.
   scene.updateMatrixWorld(true);
   scene.traverse((object) => {
     object.matrixAutoUpdate = false;
   });
-  scene.add(copies(scene, SOLID_SHADOWS, solidShadow(colors.shadows), LYING_DOWN));
+  scene.add(copies(scene, SOLID_SHADOWS, solidShadow(), LYING_DOWN));
+}
+
+const wallKind = ({ name }: Mesh) =>
+  /glass/.test(name) ? 'glass' : /red/.test(name) ? 'red' : 'tan';
+
+/** Changes the 3D map's colors, such as between day and night. The model must not be in its 2D style. */
+export function paintCampus(scene: Object3D, colors: SolidColors) {
+  const tint = (mesh: Object3D | undefined, color: string) =>
+    ((mesh as Mesh | undefined)?.material as MeshBasicMaterial | undefined)?.color.set(color);
+  eachGround(scene, (mesh, name) => tint(mesh, colors.ground[name] ?? 'white'));
+  eachMesh(scene, 'City_Buildings', (mesh) => tint(mesh, colors.city));
+  eachMesh(scene, 'Trees', (mesh) => tint(mesh, colors.trees));
+  eachMesh(scene, SOLID_SHADOWS, (mesh) => tint(mesh, colors.shadows));
+  tint(scene.getObjectByName('Roof_Edges'), colors.roofEdges);
+
+  const { lamps } = colors;
+  if (lamps) scene.userData[LAMPS] ??= lampTextures(lamps);
+  eachMesh(scene, 'Buildings', (mesh) => {
+    if (mesh.name === 'Buildings_Roofs') return tint(mesh, colors.roofs);
+    const kind = wallKind(mesh);
+    tint(mesh, colors.walls[kind]);
+    const material = mesh.material as MeshLambertMaterial;
+    material.emissiveMap = lamps ? scene.userData[LAMPS][kind === 'glass' ? 'glass' : 'plain'] : null;
+    material.emissive.set(lamps ? 'white' : 'black');
+    material.emissiveIntensity = lamps?.strength ?? 1;
+    material.needsUpdate = true;
+  });
+}
+
+const LAMPS = 'lamps';
+/** The part of a wall that each window covers, across and up, out of 64 by 128. */
+const WINDOWS = {
+  plain: { across: [16, 48], up: [32, 94] },
+  glass: { across: [4, 60], up: [14, 114] },
+};
+
+/** About half the windows lit, eight across and four up before they repeat. */
+function lampTextures({ bright, dim }: { bright: string; dim: string }) {
+  const make = ({ across, up }: { across: number[]; up: number[] }) => {
+    const size = 256;
+    const data = new Uint8Array(size * size * 4);
+    // The same "random" windows every time.
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let row = 0; row < 4; row++)
+      for (let column = 0; column < 8; column++) {
+        const luck = random();
+        if (luck < 0.52) continue;
+        const { r, g, b } = new Color(luck > 0.8 ? bright : dim);
+        for (let y = row * 64 + up[0] / 2; y < row * 64 + up[1] / 2; y++)
+          for (let x = column * 32 + across[0] / 2; x < column * 32 + across[1] / 2; x++)
+            data.set([r * 255, g * 255, b * 255], (y * size + x) * 4);
+      }
+    const texture = repeating(data, size, size);
+    texture.repeat.set(0.25, 0.25);
+    return texture;
+  };
+  return { plain: make(WINDOWS.plain), glass: make(WINDOWS.glass) };
 }
 
 /** One window on a white wall, 64 by 128, which repeats twice for each unit of the model's own mapping. */
@@ -145,10 +209,15 @@ function windowTexture(color: string, { across, up }: { across: number[]; up: nu
   for (let y = up[0]; y < up[1]; y++)
     for (let x = across[0]; x < across[1]; x++)
       data.set([r * 255, g * 255, b * 255], (y * width + x) * 4);
+  const texture = repeating(data, width, height);
+  texture.repeat.set(2, 1);
+  return texture;
+}
+
+function repeating(data: Uint8Array<ArrayBuffer>, width: number, height: number) {
   const texture = new DataTexture(data, width, height);
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
-  texture.repeat.set(2, 1);
   texture.magFilter = LinearFilter;
   // Smaller copies for far away, or the windows would flicker while the map moves.
   texture.minFilter = LinearMipmapLinearFilter;
@@ -166,9 +235,8 @@ const LYING_DOWN = new Matrix4().set(1, -1.15, 0, 0, 0, 0, 0, 0.0005, 0, 0.9, 1,
 const ASIDE = new Matrix4().makeTranslation(-0.02, 0, 0.02);
 
 /** Keeps the darker of the ground and the shadow, so shadows that overlap don't get darker still. */
-const solidShadow = (color: string) =>
+const solidShadow = () =>
   new MeshBasicMaterial({
-    color,
     blending: CustomBlending,
     blendEquation: MinEquation,
     blendSrc: OneFactor,
@@ -222,6 +290,8 @@ export function drawFlat(scene: Object3D, colors: FlatColors | false) {
     const material = new MeshBasicMaterial({ color: colors.shadows, depthWrite: false });
     scene.add(copies(scene, FLAT_SHADOWS, material, ASIDE));
   }
+  if (colors)
+    eachMesh(scene, FLAT_SHADOWS, (mesh) => (mesh.material as MeshBasicMaterial).color.set(colors.shadows));
   show(scene, FLAT_SHADOWS, Boolean(colors));
 
   const paint = (mesh: Mesh, color: string, ground = false) => {

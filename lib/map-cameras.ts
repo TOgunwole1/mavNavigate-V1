@@ -32,9 +32,10 @@ export function createMapCameras() {
 }
 
 /** Returns a function that fades the city out with distance. The 2D map has no haze. */
-export function createHaze(color: string, { near, far }: { near: number; far: number }) {
-  const fog = new Fog(color);
-  return (scene: Scene, { distance, flat }: MapView) => {
+export function createHaze({ near, far }: { near: number; far: number }) {
+  const fog = new Fog('white');
+  return (scene: Scene, { distance, flat }: MapView, color: string) => {
+    fog.color.set(color);
     fog.near = distance * near;
     fog.far = distance + Math.max(far, distance * 1.1);
     scene.fog = flat ? null : fog;

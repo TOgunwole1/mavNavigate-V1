@@ -110,6 +110,7 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 24, 2026 | Off campus, try `react-native-maps` (Apple's map on iPhone, Google's on Android) instead of MapLibre, tested in Expo Go. Routes still come from our own service |
 | Dec 24, 2026 | Routes on campus use the same street map as off campus, instead of the 3D campus. The 3D campus stays for browsing |
 | Dec 24, 2026 | The 3D map's new look: the real city around campus, softer colors, window lines, long shadows, buildings 1.3 times as tall, and an opening where they rise. Original building colors; no coloring by type. The approved screens and controls stay |
+| Dec 24, 2026 | Built, for the developer to confirm: the map's night look comes on about 20 minutes after sunset on campus, whatever the phone's theme. The 2D map follows it. Sheets, the street map and other tabs stay light, since no dark design exists for them |
 | Dec 24, 2026 | Class schedule import is a requirement, built later, on the phone only (`16`) |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
 | — | Aliases, not real names; personal details only in private chats |

@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
-import { Box3, Mesh, OrthographicCamera, Vector3, type Material, type Object3D } from 'three';
+import { Box3, Mesh, OrthographicCamera, Vector3, type Material, type MeshLambertMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { METERS_PER_UNIT, metersOffCampus, milesText, toCoordinate, toGround } from '../lib/campus-coordinates.ts';
-import { drawFlat, prepareCampus, readBuildings, setRise } from '../lib/campus-model.ts';
+import { drawFlat, paintCampus, prepareCampus, readBuildings, setRise } from '../lib/campus-model.ts';
 import { screenAt } from '../lib/map-camera.ts';
 import { createMapCameras } from '../lib/map-cameras.ts';
 import { Settings } from '../constants/settings.ts';
@@ -74,6 +74,20 @@ test('the city keeps off the campus, and every part gets its own look', () => {
     if (!(object instanceof Mesh)) return;
     assert.notEqual((object.material as Material).type, 'MeshStandardMaterial', object.name);
   });
+});
+
+test('night changes the colors and lights the windows, and day puts them back', () => {
+  const wall = () => (scene.getObjectByName('Buildings_Walls_fac_brick_tan') as Mesh).material as MeshLambertMaterial;
+  const day = wall().color.getHex();
+  const lamps = { bright: 'yellow', dim: 'orange', strength: 0.85 };
+  paintCampus(scene, { ...colors, walls: { ...colors.walls, tan: 'navy' }, lamps });
+  assert.notEqual(wall().color.getHex(), day);
+  const { data } = wall().emissiveMap!.image as { data: Uint8Array };
+  const lit = data.filter((value, i) => i % 4 === 0 && value > 0).length;
+  assert.ok(lit > 1000 && lit < 256 * 256 * 0.2, `${lit} lit points`);
+  paintCampus(scene, colors);
+  assert.equal(wall().color.getHex(), day);
+  assert.equal(wall().emissiveMap, null);
 });
 
 test('buildings rise from the ground, and cast shadows once they are up', () => {

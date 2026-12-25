@@ -10,4 +10,5 @@ export const colors: SolidColors = {
   roofEdges: 'white',
   trees: 'green',
   shadows: 'gray',
+  lamps: null,
 };
