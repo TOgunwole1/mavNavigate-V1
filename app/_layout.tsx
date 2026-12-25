@@ -10,6 +10,7 @@ import { TamaguiProvider } from 'tamagui';
 
 import { iconFonts } from '@/components/ui/icon-font';
 import { Colors } from '@/constants/theme';
+import { useDarkMap } from '@/hooks/useNight';
 import config from '../tamagui.config';
 
 // Prevent the splash screen from auto-hiding before the first screen is drawn.
@@ -57,6 +58,7 @@ const navigationTheme = {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(iconFonts);
+  const darkMap = useDarkMap();
   // A missing icon font must not keep the app closed.
   const ready = loaded || error !== null;
 
@@ -110,7 +112,7 @@ export default function RootLayout() {
           <Stack.Screen name="search" options={fullSheet} />
           <Stack.Screen name="start" options={fullSheet} />
         </Stack>
-        <StatusBar style="dark" />
+        <StatusBar style={darkMap ? 'light' : 'dark'} />
       </ThemeProvider>
     </TamaguiProvider>
   );

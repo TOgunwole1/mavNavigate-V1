@@ -17,10 +17,10 @@ export function labelSize(name: string) {
   };
 }
 
-type Props = { id: number; name: string; places: SharedValue<number[]> };
+type Props = { id: number; name: string; places: SharedValue<number[]>; night: boolean };
 
 /** One building's name, upright whichever way the map turns. `places` holds x and y by building ID. */
-export const MapLabel = memo(function MapLabel({ id, name, places }: Props) {
+export const MapLabel = memo(function MapLabel({ id, name, places, night }: Props) {
   const { height } = labelSize(name);
   const place = useAnimatedStyle(() => {
     const all = places.value;
@@ -34,7 +34,7 @@ export const MapLabel = memo(function MapLabel({ id, name, places }: Props) {
   return (
     <Animated.View entering={FadeIn.duration(150)} style={styles.box}>
       <Animated.View style={place}>
-        <Text maxFontSizeMultiplier={1.3} style={styles.text}>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.text, night && styles.night]}>
           {labelText(name)}
         </Text>
       </Animated.View>
@@ -54,4 +54,5 @@ const styles = StyleSheet.create({
     textShadowRadius: 4,
     textShadowOffset: { width: 0, height: 0 },
   },
+  night: { color: Colors.surface, textShadowColor: Colors.text },
 });

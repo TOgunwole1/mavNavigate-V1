@@ -14,6 +14,7 @@ import { StreetMap } from '@/components/map/street-map';
 import { Button } from '@/components/ui/button';
 import { Colors } from '@/constants/theme';
 import { useGuidance } from '@/hooks/useGuidance';
+import { useNight } from '@/hooks/useNight';
 import { readBuildings } from '@/lib/campus-model';
 import { selectBuilding, useSelection } from '@/lib/map-selection';
 import { toCoordinate } from '@/lib/campus-coordinates';
@@ -54,6 +55,7 @@ export default function MapScreen() {
   const ready = answer?.status === 'ready' ? answer : null;
   const progress = useGuidance(trip, position);
   const streets = trip?.streets ? trip.from : null;
+  const night = useNight();
   const here = position.status === 'on' ? toCoordinate(position.ground) : null;
   // On the way, the 3D campus keeps showing a student who is just past its edge.
   const onCampus =
@@ -87,7 +89,7 @@ export default function MapScreen() {
   }, []);
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, night && styles.night]}>
       <CampusMap
         flat={flat}
         selection={trip?.pointer ?? selection}
@@ -115,6 +117,7 @@ export default function MapScreen() {
       {!trip && (
         <MapControls
           flat={flat}
+          night={night}
           onFlat={setFlat}
           position={position}
           onMyPosition={() => void onMyPosition()}
@@ -157,4 +160,5 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.mapBackground },
+  night: { backgroundColor: Colors.nightMap },
 });

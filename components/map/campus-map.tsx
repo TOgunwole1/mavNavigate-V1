@@ -13,10 +13,11 @@ import { MyPositionDot } from '@/components/map/my-position-dot';
 import { RouteLine } from '@/components/map/route-line';
 import { useMapOverlay } from '@/components/map/use-map-overlay';
 import { Settings } from '@/constants/settings';
-import { Colors, FlatMapColors, SolidMapColors } from '@/constants/theme';
+import { FlatMapColors, SolidMapColors } from '@/constants/theme';
+import { useNight } from '@/hooks/useNight';
 import { pickBuilding } from '@/lib/building-picker';
 import { BUILDINGS } from '@/lib/buildings';
-import { drawFlat, prepareCampus, setRise } from '@/lib/campus-model';
+import { drawFlat, paintCampus, prepareCampus, setRise } from '@/lib/campus-model';
 import { fitView, screenAt, type Ground, type MapView, type Point, type Screen } from '@/lib/map-camera';
 import { createHaze, createMapCameras } from '@/lib/map-cameras';
 import { createMapGestures, type MapGestures } from '@/lib/map-gestures';
@@ -75,6 +76,9 @@ export function CampusMap({
 
   const { places, herePlace, shown, follow } = useMapOverlay(here, selection?.id, bearing);
   const reducedMotion = useReducedMotion();
+  const night = useNight();
+  const look = SolidMapColors[night ? 'night' : 'day'];
+  const flatLook = FlatMapColors[night ? 'night' : 'day'];
   /** How far the opening is, from 0 to 1, or null when it isn't playing. */
   const openingRef = useRef<number | null>(null);
   const [arriving, setArriving] = useState(!opened);
@@ -91,9 +95,18 @@ export function CampusMap({
     // Ends the opening with the next frame.
     if (openingRef.current !== null) openingRef.current = 1;
     gestures.setFlat(flat, selection ? { x: x!, y: y!, z: z! } : undefined);
-    if (sceneRef.current) drawFlat(sceneRef.current, flat && FlatMapColors);
+    if (sceneRef.current) drawFlat(sceneRef.current, flat && flatLook);
     redrawRef.current?.();
-  }, [flat, gestures, selection]);
+  }, [flat, flatLook, gestures, selection]);
+
+  const onLook = useEffectEvent(() => {
+    if (!sceneRef.current) return;
+    drawFlat(sceneRef.current, false);
+    paintCampus(sceneRef.current, look);
+    drawFlat(sceneRef.current, flat && flatLook);
+    redrawRef.current?.();
+  });
+  useEffect(() => onLook(), [look]);
 
   useEffect(() => {
     if (selection) {
@@ -170,7 +183,8 @@ export function CampusMap({
   const onLoaded = (scene: Object3D) => {
     sceneRef.current = scene;
     setCampus(scene);
-    drawFlat(scene, Boolean(gestures.view.flat) && FlatMapColors);
+    prepareCampus(scene, look);
+    drawFlat(scene, Boolean(gestures.view.flat) && flatLook);
     if (opened || reducedMotion || flat || selection || route || here) endOpening();
     else {
       setRise(scene, 0);
@@ -210,14 +224,14 @@ export function CampusMap({
       <Canvas frameloop="demand" flat>
         <color
           attach="background"
-          args={[flat ? FlatMapColors.ground.Ground_Base : Colors.mapBackground]}
+          args={[flat ? flatLook.ground.Ground_Base : look.background]}
         />
-        <hemisphereLight args={[SolidMapColors.sky, SolidMapColors.bounce, 2.15]} />
-        <directionalLight color={SolidMapColors.sun} position={[5, 8, -6]} intensity={1.55} />
+        <hemisphereLight args={[look.sky, look.bounce, look.skyStrength]} />
+        <directionalLight color={look.sun} position={[5, 8, -6]} intensity={look.sunStrength} />
         {/* dispose={null}: the model stays loaded for the next visit to the tab. */}
         {campus && <primitive object={campus} dispose={null} />}
         {route && <RouteLine line={route} gestures={gestures} />}
-        <Camera gestures={gestures} redrawRef={redrawRef} follow={follow} step={stepOpening} onFrame={onFrame} />
+        <Camera gestures={gestures} redrawRef={redrawRef} follow={follow} step={stepOpening} background={look.background} onFrame={onFrame} />
       </Canvas>
       {/* Screen readers use search instead: these names move with the map. */}
       <View
@@ -229,7 +243,7 @@ export function CampusMap({
           (id) =>
             !arriving &&
             id !== selection?.id && (
-              <MapLabel key={id} id={id} name={BUILDINGS[id].name} places={places} />
+              <MapLabel key={id} id={id} name={BUILDINGS[id].name} places={places} night={night} />
             )
         )}
         {here && <MyPositionDot place={herePlace} going={following} />}
@@ -255,17 +269,19 @@ function Camera({
   redrawRef,
   follow,
   step,
+  background,
   onFrame,
 }: {
   gestures: MapGestures;
   redrawRef: React.RefObject<(() => void) | null>;
   follow: (view: MapView, screen: Screen) => void;
   step: (seconds: number) => boolean;
+  background: string;
   onFrame?: () => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
   const [aim] = useState(createMapCameras);
-  const [addHaze] = useState(() => createHaze(Colors.mapBackground, haze));
+  const [addHaze] = useState(() => createHaze(haze));
 
   useEffect(() => {
     redrawRef.current = () => invalidate();
@@ -281,7 +297,7 @@ function Camera({
     const passed = Math.min(seconds, 0.05);
     const rising = step(passed);
     const moving = gestures.step(passed) || rising;
-    addHaze(scene, gestures.view);
+    addHaze(scene, gestures.view, background);
     gl.render(scene, aim(gestures.view, gestures.screen));
     follow(gestures.view, gestures.screen);
     onFrame?.();
@@ -300,7 +316,6 @@ function LoadCampus({ onLoaded }: { onLoaded: (scene: Object3D) => void }) {
   const { scene } = useGLTF(MODEL, false, false);
   const loaded = useEffectEvent(onLoaded);
   useEffect(() => {
-    prepareCampus(scene, SolidMapColors);
     loaded(scene);
   }, [scene]);
   return null;
