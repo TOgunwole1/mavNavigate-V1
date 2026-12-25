@@ -1,8 +1,11 @@
+import { useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
+import { ReportButton } from '@/components/map/report-button';
+import { RightNowLine } from '@/components/map/right-now-line';
 import { SearchBar } from '@/components/map/search-bar';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
@@ -20,23 +23,41 @@ type Props = {
   /** The night look, for controls over the dark map. */
   night: boolean;
   onFlat: (flat: boolean) => void;
+  /** Whether the map is on the screen. Live conditions are asked for only then. */
+  inSight: boolean;
   position: MyPosition;
   onMyPosition: () => void;
   onHidePosition: () => void;
 };
 
 /** What floats over the map: search, the 2D and position buttons, and news about the position. */
-export function MapControls({ flat, night, onFlat, position, onMyPosition, onHidePosition }: Props) {
+export function MapControls({
+  flat,
+  night,
+  onFlat,
+  inSight,
+  position,
+  onMyPosition,
+  onHidePosition,
+}: Props) {
   const insets = useSafeAreaInsets();
-  // On iPhone the building's sheet covers part of these buttons, so they step aside for it.
-  const covered = useSelection() !== null && ios;
+  const router = useRouter();
+  const [root] = useSegments();
+  const selection = useSelection();
+  // On iPhone these sheets cover part of the buttons, so the buttons step aside for them.
+  const covered = ios && (selection !== null || root === 'condition');
   return (
     <>
-      {!ios && (
-        <View pointerEvents="box-none" style={[styles.top, { top: insets.top + TOP_GAP }]}>
-          <SearchBar night={night} />
+      <View pointerEvents="box-none" style={[styles.top, { top: insets.top + TOP_GAP }]}>
+        {!ios && (
+          <View style={styles.search}>
+            <SearchBar night={night} />
+          </View>
+        )}
+        <View pointerEvents="box-none" style={styles.now}>
+          <RightNowLine night={night} inSight={inSight} />
         </View>
-      )}
+      </View>
       {/* This SafeAreaView knows about the native tab bar. Android already ends the screen above it. */}
       <SafeAreaView
         edges={{ bottom: ios }}
@@ -57,6 +78,11 @@ export function MapControls({ flat, night, onFlat, position, onMyPosition, onHid
                 {flat ? '3D' : '2D'}
               </Text>
             </MapButton>
+            {ios && (
+              <MapButton night={night} label="Map layers" onPress={() => router.navigate('/layers')}>
+                <Icon name="layers" size={24} color={night ? 'surface' : 'text'} />
+              </MapButton>
+            )}
             <MapButton
               night={night}
               label="My position"
@@ -64,6 +90,7 @@ export function MapControls({ flat, night, onFlat, position, onMyPosition, onHid
               onPress={onMyPosition}>
               <Icon name="myPosition" size={24} color={night ? (ios ? 'blueOnDark' : 'surface') : ios ? 'blue' : 'heading'} filled />
             </MapButton>
+            {!ios && <ReportButton />}
           </View>
         </View>
         {position.status === 'on' && position.metersAway > 0 && (
@@ -75,7 +102,12 @@ export function MapControls({ flat, night, onFlat, position, onMyPosition, onHid
         {position.status === 'failed' && (
           <Notice text="Your location didn’t load" onClose={onHidePosition} />
         )}
-        {ios && <SearchBar night={night} />}
+        {ios && (
+          <View style={styles.search}>
+            <SearchBar night={night} />
+            <ReportButton />
+          </View>
+        )}
       </SafeAreaView>
     </>
   );
@@ -121,9 +153,11 @@ function Notice({ text, onClose }: { text: string; onClose: () => void }) {
 const shadow = '0 4px 16px rgba(6, 31, 51, 0.18)';
 
 const styles = StyleSheet.create({
-  top: { position: 'absolute', left: 0, right: 0 },
+  top: { position: 'absolute', left: 0, right: 0, gap: 10 },
+  now: { marginHorizontal: 15, alignItems: ios ? 'center' : 'flex-start' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 12, paddingBottom: 12 },
   covered: { opacity: 0 },
+  search: { marginHorizontal: 15, ...(ios && { flexDirection: 'row', alignItems: 'center', gap: 10 }) },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -142,7 +176,7 @@ const styles = StyleSheet.create({
   buttons: {
     ...(ios
       ? { borderRadius: 24, backgroundColor: Colors.white, boxShadow: shadow }
-      : { gap: 14 }),
+      : { gap: 14, alignItems: 'flex-end' }),
   },
   button: {
     width: ios ? 48 : 52,

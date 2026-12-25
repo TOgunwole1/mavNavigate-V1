@@ -38,8 +38,11 @@ export function useDarkMap() {
   const night = useNight();
   // Routes show on the street map, which stays light.
   const streets = Boolean(useTrip()?.streets);
-  // The building's and the location sheet leave the map in sight.
-  const inSight = root === '(tabs)' ? tab === 'map' : root === 'building' || root === 'location';
+  // These sheets leave the map in sight.
+  const inSight =
+    root === '(tabs)'
+      ? tab === 'map'
+      : root === 'building' || root === 'location' || root === 'right-now' || root === 'layers' || root === 'condition';
   return night && inSight && !streets;
 }
 

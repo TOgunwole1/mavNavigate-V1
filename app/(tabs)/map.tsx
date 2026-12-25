@@ -1,6 +1,6 @@
 import { getForegroundPermissionsAsync } from 'expo-location';
 import { useFocusEffect, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Object3D } from 'three';
 
@@ -14,12 +14,17 @@ import { StreetMap } from '@/components/map/street-map';
 import { Button } from '@/components/ui/button';
 import { Colors } from '@/constants/theme';
 import { useGuidance } from '@/hooks/useGuidance';
+import { useLayers } from '@/hooks/useLayers';
 import { useNight } from '@/hooks/useNight';
+import { useConditions } from '@/hooks/usePulse';
 import { readBuildings } from '@/lib/campus-model';
 import { selectBuilding, useSelection } from '@/lib/map-selection';
 import { toCoordinate } from '@/lib/campus-coordinates';
 import { hideMyPosition, showMyPosition, useMyPosition } from '@/lib/my-position';
+import { markersFor, type Marker } from '@/lib/reports';
 import { answerFor, placeOf, startOf, useTrip } from '@/lib/trip';
+
+const NO_MARKERS: Marker[] = [];
 
 export default function MapScreen() {
   const router = useRouter();
@@ -35,7 +40,7 @@ export default function MapScreen() {
     if (trip) return;
     // Ask what is on the screen. A selection alone doesn't prove it: if its sheet ever failed to
     // open, every later tap would do nothing.
-    const sheetOpen = root === 'building';
+    const sheetOpen = root === 'building' || root === 'condition';
     if (id === null) {
       if (sheetOpen) router.dismissTo('/map');
       else selectBuilding(null);
@@ -43,13 +48,29 @@ export default function MapScreen() {
     }
     selectBuilding({ id, center: false });
     // A sheet that's already open follows the selection by itself.
-    if (!sheetOpen) router.navigate('/building');
+    if (root === 'condition') router.replace('/building');
+    else if (!sheetOpen) router.navigate('/building');
+  };
+
+  const onMarker = (id: number) => {
+    const sheet = { pathname: '/condition', params: { placeId: id, from: 'map' } } as const;
+    if (root === 'condition') router.replace(sheet);
+    else router.navigate(sheet);
   };
 
   const [flat, setFlat] = useState(false);
 
   // Sheets over the map keep the position going. Another tab pauses it.
-  const position = useMyPosition(root !== '(tabs)' || tab === 'map');
+  const inSight = root !== '(tabs)' || tab === 'map';
+  const position = useMyPosition(inSight);
+
+  const { layers } = useLayers();
+  const { data: conditions } = useConditions(inSight);
+  // A route or a chosen building has the map to itself, as in the approved screens.
+  const markers = useMemo(
+    () => (conditions && !trip && !selection ? markersFor(conditions, layers) : NO_MARKERS),
+    [conditions, layers, selection, trip]
+  );
 
   const answer = trip ? answerFor(trip) : undefined;
   const ready = answer?.status === 'ready' ? answer : null;
@@ -93,12 +114,14 @@ export default function MapScreen() {
       <CampusMap
         flat={flat}
         selection={trip?.pointer ?? selection}
+        markers={markers}
         here={onCampus?.ground ?? null}
         centerHere={!trip && (onCampus?.center ?? false)}
         route={streets ? null : (ready?.line ?? null)}
         following={progress !== null && !streets}
         bearing={progress?.bearing}
         onPick={onPick}
+        onMarker={onMarker}
         onReady={__DEV__ ? onReady : undefined}
         onFrame={__DEV__ ? onFrame : undefined}
       />
@@ -119,6 +142,7 @@ export default function MapScreen() {
           flat={flat}
           night={night}
           onFlat={setFlat}
+          inSight={inSight}
           position={position}
           onMyPosition={() => void onMyPosition()}
           onHidePosition={hideMyPosition}
