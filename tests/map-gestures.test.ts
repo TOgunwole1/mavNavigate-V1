@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 
-import { cameraPlacement, groundAt, type MapView, type Point } from '../lib/map-camera.ts';
+import { cameraPlacement, groundAt, screenAt, type MapView, type Point } from '../lib/map-camera.ts';
 import { createMapGestures, type Finger } from '../lib/map-gestures.ts';
 import { Settings } from '../constants/settings.ts';
 
@@ -67,9 +67,9 @@ test('one finger moves the map and never zooms, turns or tilts it', () => {
 test('the ground stays under a dragging finger', () => {
   const { touch, slide, under } = setup();
   touch([200, 500]);
-  touch([200, 510]);
-  const held = under(200, 510);
-  slide([[200, 510]], [[120, 600]]);
+  touch([200, 511]);
+  const held = under(200, 511);
+  slide([[200, 511]], [[120, 600]]);
   sameGround(under(120, 600), held);
 });
 
@@ -171,4 +171,90 @@ test('the map cannot be dragged or zoomed away', () => {
     touch();
   }
   assert.equal(map.view.distance, limits.maxDistance);
+});
+
+test('one tap is reported after a pause, a double tap or drag is not', async () => {
+  const taps: Point[] = [];
+  const map = createMapGestures(open, limits, { ...settings, doubleTapMs: 30 });
+  map.listen((point) => taps.push(point));
+  map.resize(screen);
+  const tap = (at: number) => {
+    map.touch([{ id: 0, x: 50, y: 60 }], at);
+    map.touch([], at + 10);
+  };
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
+  tap(0);
+  await pause();
+  assert.deepEqual(taps.map(({ x, y }) => [x, y]), [[50, 60]]);
+  tap(1000);
+  tap(1020);
+  await pause();
+  map.touch([{ id: 0, x: 50, y: 60 }], 2000);
+  map.touch([{ id: 0, x: 90, y: 60 }], 2010);
+  map.touch([], 2020);
+  await pause();
+  assert.equal(taps.length, 1);
+});
+
+test('a tap by a real finger counts, though it moves a little and lingers', async () => {
+  const taps: Point[] = [];
+  const map = createMapGestures(open, limits, { ...settings, doubleTapMs: 10 });
+  map.listen((point) => taps.push(point));
+  map.resize(screen);
+  const press = async (dx: number, dy: number, ms: number) => {
+    map.touch([{ id: 0, x: 200, y: 400 }], 0);
+    map.touch([{ id: 0, x: 200 + dx, y: 400 + dy }], ms - 10);
+    map.touch([], ms);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    return taps.splice(0).length;
+  };
+  assert.equal(await press(6, 3, 120), 1, 'a wobble');
+  assert.equal(await press(0, 0, 400), 1, 'a slow tap');
+  assert.deepEqual(map.view, createMapGestures(open, limits, settings).view);
+  assert.equal(await press(0, 0, 700), 0, 'a long press');
+  assert.equal(await press(20, 0, 120), 0, 'a drag');
+});
+
+test('flying to a building puts it at the chosen spot', () => {
+  const { map, under } = setup();
+  map.flyTo({ x: 3, z: 1 }, { x: 195, y: 300 }, 2, 0.5);
+  while (map.step(1 / 60));
+  sameGround(under(195, 300), { x: 3, z: 1 });
+  near(map.view.distance, 2);
+});
+
+test('a hidden map that measures 0 by 0 keeps its place and still flies', () => {
+  const { map, under } = setup();
+  map.resize({ width: 0, height: 0, fov });
+  map.flyTo({ x: 3, z: 1 }, { x: 195, y: 300 }, 2, 0);
+  sameGround(under(195, 300), { x: 3, z: 1 });
+  map.resize(screen);
+  sameGround(under(195, 300), { x: 3, z: 1 });
+});
+
+test('2D keeps the same place, stays level with north up, and 3D gets its angle back', () => {
+  const { map, slide, touch } = setup({ heading: 0.9, tilt: 0.8 });
+  const before = map.view;
+  map.setFlat(true);
+  assert.deepEqual([map.view.heading, map.view.tilt], [0, 0]);
+  sameGround(map.view, before);
+  slide([[100, 400], [250, 400]], [[120, 300], [230, 520]]);
+  touch();
+  slide([[120, 500], [270, 505]], [[120, 400], [270, 405]]);
+  touch();
+  assert.deepEqual([map.view.heading, map.view.tilt], [0, 0]);
+  assert.notEqual(map.view.z, before.z);
+  map.setFlat(false);
+  near(map.view.heading, 0.9);
+  near(map.view.tilt, 0.8);
+});
+
+test('switching to 2D keeps a chosen building where it is on the screen', () => {
+  const { map } = setup();
+  const roof = { x: 0.5, y: 0.1, z: 0.4 };
+  const at = screenAt(roof, map.view, screen)!;
+  map.setFlat(true, roof);
+  const now = screenAt(roof, map.view, screen)!;
+  near(now.x, at.x);
+  near(now.y, at.y);
 });

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 104" width="88" height="104" role="img" aria-label="MavNavigate map pointer">
+  <path d="M30 80h28L44 102z" fill="#fff"/>
+  <circle cx="44" cy="44" r="43" fill="#fff"/>
+  <circle cx="44" cy="44" r="37" fill="#0064B1"/>
+  <path d="M25 60V32L44 51L63 32V46" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="63" cy="60" r="6" fill="#F58025" stroke="#fff" stroke-width="2.500"/>
+</svg>

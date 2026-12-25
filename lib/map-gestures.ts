@@ -2,6 +2,8 @@ import {
   groundAt,
   holdGround,
   limitView,
+  screenAt,
+  type Ground,
   type Limits,
   type MapView,
   type Point,
@@ -48,6 +50,9 @@ function pairOf([a, b]: Finger[]): Pair {
 
 /** Turns fingers on the screen into camera moves, the way Apple Maps does. */
 export function createMapGestures(start: MapView, limits: Limits, settings: GestureSettings) {
+  let onTap: ((point: Point) => void) | undefined;
+  /** How the 3D map was turned before the switch to 2D. */
+  let angle = { heading: start.heading, tilt: start.tilt };
   let view = limitView(start, limits);
   let screen: Screen = { width: 1, height: 1, fov: 40 };
 
@@ -65,6 +70,16 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
   let trail: { at: number; x: number; z: number }[] = [];
   let glide: { x: number; z: number } | null = null;
   let zoom: { point: Point; from: number; to: number; progress: number } | null = null;
+
+  let flight: { from: MapView; to: MapView; progress: number; seconds: number } | null = null;
+  let tapTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function stop() {
+    glide = null;
+    zoom = null;
+    flight = null;
+    clearTimeout(tapTimer);
+  }
 
   const set = (next: MapView) => {
     view = limitView(next, limits);
@@ -99,7 +114,7 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
     const vertical = (d: Point) => Math.abs(d.y) > Math.abs(d.x) * 1.5;
     const together = a.y * b.y > 0 && vertical(a) && vertical(b);
     const sideBySide = Math.abs(Math.cos(first.angle)) > 0.6;
-    if (together && sideBySide) {
+    if (together && sideBySide && !view.flat) {
       return Math.min(Math.abs(a.y), Math.abs(b.y)) > settings.tiltSlop ? 'tilt' : 'waiting';
     }
     return between(now.center, first.center) > settings.tiltSlop ? 'pinch' : 'waiting';
@@ -171,6 +186,7 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
           between(tap, lastTap) < settings.doubleTapDistance;
         if (second) zoomAt(tap, 1 / settings.tapZoom);
         lastTap = second ? null : tap;
+        if (!second) tapTimer = setTimeout(() => onTap?.(tap), settings.doubleTapMs);
       }
       return;
     }
@@ -191,8 +207,46 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
       return view;
     },
 
+    get screen() {
+      return screen;
+    },
+
+    /** Moves the map until a ground point sits under `point` on the screen. */
+    flyTo(ground: Ground, point: Point, distance: number, seconds: number) {
+      stop();
+      const closer = limitView({ ...view, distance }, limits);
+      const to = limitView(holdGround(ground, point, closer, screen), limits);
+      if (seconds > 0) flight = { from: view, to, progress: 0, seconds };
+      else set(to);
+    },
+
+    /** Switches between 2D and 3D around `keep` when it's on the screen, or else the middle. */
+    setFlat(flat: boolean, keep?: { x: number; y: number; z: number }) {
+      if (flat === Boolean(view.flat)) return;
+      stop();
+      moved = true;
+      rebase([], 'idle');
+
+      if (flat) angle = { heading: view.heading, tilt: view.tilt };
+      const at = keep ? screenAt(keep, view, screen) : null;
+      const next = limitView({ ...view, ...angle, flat }, limits);
+      const visible =
+        at !== null && at.x > 0 && at.x < screen.width && at.y > 0 && at.y < screen.height;
+      set(keep && visible ? holdGround(keep, at, next, screen) : next);
+    },
+
+    /** Hears about one tap, once it's clear that it isn't the first half of a double tap. */
+    listen(listener: (point: Point) => void) {
+      onTap = listener;
+      return () => {
+        onTap = undefined;
+        clearTimeout(tapTimer);
+      };
+    },
+
+    /** A hidden map can measure 0 by 0, which would turn every position into NaN for good. */
     resize(next: Screen) {
-      screen = next;
+      if (next.width > 0 && next.height > 0) screen = next;
     },
 
     /** Every finger on the map now, and when, in milliseconds. */
@@ -204,8 +258,7 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
         if (next.length > 0) move(next, at);
         return;
       }
-      glide = null;
-      zoom = null;
+      stop();
       if (fingers.length === 0) {
         touchedAt = at;
         mostFingers = 0;
@@ -226,13 +279,12 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
 
     /** The phone took the touch away, such as for a call. */
     cancel() {
-      glide = null;
-      zoom = null;
+      stop();
       moved = true;
       rebase([], 'idle');
     },
 
-    /** Moves a glide or tap zoom along. Returns whether another frame is needed. */
+    /** Moves a glide, tap zoom or flight along. Returns whether another frame is needed. */
     step(seconds: number): boolean {
       if (glide) {
         const fade = Math.exp(-seconds / settings.glideSeconds);
@@ -251,7 +303,19 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
         set(holdGround(ground, zoom.point, { ...view, distance }, screen));
         if (zoom.progress === 1) zoom = null;
       }
-      return glide !== null || zoom !== null;
+      if (flight) {
+        flight.progress = Math.min(1, flight.progress + seconds / flight.seconds);
+        const { from, to, progress } = flight;
+        const eased = 1 - (1 - progress) ** 3;
+        set({
+          ...view,
+          x: from.x + (to.x - from.x) * eased,
+          z: from.z + (to.z - from.z) * eased,
+          distance: from.distance * (to.distance / from.distance) ** eased,
+        });
+        if (progress === 1) flight = null;
+      }
+      return glide !== null || zoom !== null || flight !== null;
     },
   };
 }
