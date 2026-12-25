@@ -13,17 +13,20 @@ import { MyPositionDot } from '@/components/map/my-position-dot';
 import { RouteLine } from '@/components/map/route-line';
 import { useMapOverlay } from '@/components/map/use-map-overlay';
 import { Settings } from '@/constants/settings';
-import { Colors, FlatMapColors, GroundColors } from '@/constants/theme';
+import { Colors, FlatMapColors, SolidMapColors } from '@/constants/theme';
 import { pickBuilding } from '@/lib/building-picker';
 import { BUILDINGS } from '@/lib/buildings';
-import { drawFlat, prepareCampus } from '@/lib/campus-model';
+import { drawFlat, prepareCampus, setRise } from '@/lib/campus-model';
 import { fitView, screenAt, type Ground, type MapView, type Point, type Screen } from '@/lib/map-camera';
-import { createMapCameras } from '@/lib/map-cameras';
+import { createHaze, createMapCameras } from '@/lib/map-cameras';
 import { createMapGestures, type MapGestures } from '@/lib/map-gestures';
 import type { Selection } from '@/lib/map-selection';
 
-const { fov, open, limits, focus, fingerRadius, gestures: gestureSettings } = Settings.map;
+const { fov, open, opening, haze, limits, focus, fingerRadius, gestures: gestureSettings } = Settings.map;
 const { clear: clearPart, follow: followSettings } = Settings.route;
+
+/** The opening plays once each time the app starts. */
+let opened = false;
 
 /** Forgets a failed load, so the next try starts over. */
 export const forgetCampusModel = () => useGLTF.clear(MODEL);
@@ -72,10 +75,21 @@ export function CampusMap({
 
   const { places, herePlace, shown, follow } = useMapOverlay(here, selection?.id, bearing);
   const reducedMotion = useReducedMotion();
+  /** How far the opening is, from 0 to 1, or null when it isn't playing. */
+  const openingRef = useRef<number | null>(null);
+  const [arriving, setArriving] = useState(!opened);
+  const endOpening = useCallback(() => {
+    opened = true;
+    openingRef.current = null;
+    if (sceneRef.current) setRise(sceneRef.current, 1);
+    setArriving(false);
+  }, []);
 
   useEffect(() => {
     if (flat === Boolean(gestures.view.flat)) return;
     const [x, y, z] = selection ? BUILDINGS[selection.id].label_point : [];
+    // Ends the opening with the next frame.
+    if (openingRef.current !== null) openingRef.current = 1;
     gestures.setFlat(flat, selection ? { x: x!, y: y!, z: z! } : undefined);
     if (sceneRef.current) drawFlat(sceneRef.current, flat && FlatMapColors);
     redrawRef.current?.();
@@ -152,13 +166,35 @@ export function CampusMap({
     redrawRef.current?.();
   };
 
-  const onLoaded = useCallback(
-    (scene: Object3D) => {
-      sceneRef.current = scene;
-      drawFlat(scene, Boolean(gestures.view.flat) && FlatMapColors);
-      onReady?.(scene);
+  const [campus, setCampus] = useState<Object3D | null>(null);
+  const onLoaded = (scene: Object3D) => {
+    sceneRef.current = scene;
+    setCampus(scene);
+    drawFlat(scene, Boolean(gestures.view.flat) && FlatMapColors);
+    if (opened || reducedMotion || flat || selection || route || here) endOpening();
+    else {
+      setRise(scene, 0);
+      openingRef.current = 0;
+      gestures.openFrom(opening, opening.seconds);
+    }
+    onReady?.(scene);
+  };
+
+  /** Moves the opening along. Returns whether another frame is needed. */
+  const stepOpening = useCallback(
+    (seconds: number) => {
+      if (openingRef.current === null || !sceneRef.current) return false;
+      const progress = openingRef.current + seconds / opening.seconds;
+      if (progress >= 1) {
+        endOpening();
+        return false;
+      }
+      openingRef.current = progress;
+      const part = (progress - opening.riseFrom) / (opening.riseTo - opening.riseFrom);
+      setRise(sceneRef.current, Math.min(1, Math.max(0, part)) ** 0.6);
+      return true;
     },
-    [gestures, onReady]
+    [endOpening]
   );
 
   return (
@@ -168,18 +204,20 @@ export function CampusMap({
         gestures.resize({ width: layout.width, height: layout.height, fov });
         redrawRef.current?.();
       }}>
+      <Suspense fallback={null}>
+        <LoadCampus onLoaded={onLoaded} />
+      </Suspense>
       <Canvas frameloop="demand" flat>
         <color
           attach="background"
           args={[flat ? FlatMapColors.ground.Ground_Base : Colors.mapBackground]}
         />
-        <hemisphereLight args={['white', Colors.surface, 2.4]} />
-        <directionalLight position={[4, 8, -3]} intensity={1.2} />
-        <Suspense fallback={null}>
-          <Campus onLoaded={onLoaded} />
-        </Suspense>
+        <hemisphereLight args={[SolidMapColors.sky, SolidMapColors.bounce, 2.15]} />
+        <directionalLight color={SolidMapColors.sun} position={[5, 8, -6]} intensity={1.55} />
+        {/* dispose={null}: the model stays loaded for the next visit to the tab. */}
+        {campus && <primitive object={campus} dispose={null} />}
         {route && <RouteLine line={route} gestures={gestures} />}
-        <Camera gestures={gestures} redrawRef={redrawRef} follow={follow} onFrame={onFrame} />
+        <Camera gestures={gestures} redrawRef={redrawRef} follow={follow} step={stepOpening} onFrame={onFrame} />
       </Canvas>
       {/* Screen readers use search instead: these names move with the map. */}
       <View
@@ -189,6 +227,7 @@ export function CampusMap({
         style={[StyleSheet.absoluteFill, styles.overlay]}>
         {shown.map(
           (id) =>
+            !arriving &&
             id !== selection?.id && (
               <MapLabel key={id} id={id} name={BUILDINGS[id].name} places={places} />
             )
@@ -215,15 +254,18 @@ function Camera({
   gestures,
   redrawRef,
   follow,
+  step,
   onFrame,
 }: {
   gestures: MapGestures;
   redrawRef: React.RefObject<(() => void) | null>;
   follow: (view: MapView, screen: Screen) => void;
+  step: (seconds: number) => boolean;
   onFrame?: () => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
   const [aim] = useState(createMapCameras);
+  const [addHaze] = useState(() => createHaze(Colors.mapBackground, haze));
 
   useEffect(() => {
     redrawRef.current = () => invalidate();
@@ -236,7 +278,10 @@ function Camera({
   // A priority of 1 means that this draws the frame, with the 2D or the 3D camera.
   useFrame(({ gl, scene }, seconds) => {
     // After a pause the clock reports the whole pause, so cap it.
-    const moving = gestures.step(Math.min(seconds, 0.05));
+    const passed = Math.min(seconds, 0.05);
+    const rising = step(passed);
+    const moving = gestures.step(passed) || rising;
+    addHaze(scene, gestures.view);
     gl.render(scene, aim(gestures.view, gestures.screen));
     follow(gestures.view, gestures.screen);
     onFrame?.();
@@ -245,20 +290,20 @@ function Camera({
   return null;
 }
 
-function Campus({ onLoaded }: { onLoaded: (scene: Object3D) => void }) {
+/**
+ * Loads the model. Keep this outside the canvas, and let nothing inside the canvas suspend: after a
+ * wait, React draws in steps, and a canvas stopped between two steps makes the app crash with "nested
+ * a 'NavigationContainer'". On phones, both of them keep the router's contexts in the same place.
+ */
+function LoadCampus({ onLoaded }: { onLoaded: (scene: Object3D) => void }) {
   // No Draco or meshopt: the model uses neither, and Draco would be downloaded from another site.
   const { scene } = useGLTF(MODEL, false, false);
-  // Not useMemo: React Compiler removes it, and preparing again on a tap undoes the 2D style.
-  const [campus] = useState(() => {
-    prepareCampus(scene, GroundColors);
-    return scene;
-  });
-
   const loaded = useEffectEvent(onLoaded);
-  useEffect(() => loaded(campus), [campus]);
-
-  // dispose={null}: the model stays loaded for the next visit to the tab.
-  return <primitive object={campus} dispose={null} />;
+  useEffect(() => {
+    prepareCampus(scene, SolidMapColors);
+    loaded(scene);
+  }, [scene]);
+  return null;
 }
 
 const styles = StyleSheet.create({ overlay: { overflow: 'hidden' } });

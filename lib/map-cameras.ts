@@ -1,4 +1,4 @@
-import { OrthographicCamera, PerspectiveCamera } from 'three';
+import { Fog, OrthographicCamera, PerspectiveCamera, type Scene } from 'three';
 
 import { cameraPlacement, type MapView, type Screen } from './map-camera.ts';
 
@@ -28,5 +28,15 @@ export function createMapCameras() {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     return camera;
+  };
+}
+
+/** Returns a function that fades the city out with distance. The 2D map has no haze. */
+export function createHaze(color: string, { near, far }: { near: number; far: number }) {
+  const fog = new Fog(color);
+  return (scene: Scene, { distance, flat }: MapView) => {
+    fog.near = distance * near;
+    fog.far = distance + Math.max(far, distance * 1.1);
+    scene.fog = flat ? null : fog;
   };
 }

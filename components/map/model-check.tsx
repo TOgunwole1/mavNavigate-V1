@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 
-export type LoadResult = { ms: number; buildings: number; expected: number; loaded: number };
+export type LoadResult = { ms: number; buildings: number };
 
 /** Development builds only: says whether the model loaded properly and how often the map draws. */
 export function ModelCheck({
@@ -30,8 +30,7 @@ export function ModelCheck({
     <View pointerEvents="none" style={[styles.box, { top: insets.top + (Platform.OS === 'android' ? 80 : 8) }]}>
       <Text style={styles.text}>
         {result
-          ? `Loaded in ${(result.ms / 1000).toFixed(1)} s · ${result.buildings} buildings · ` +
-            `${result.loaded}/${result.expected} textures · ${fps} frames/s`
+          ? `Loaded in ${(result.ms / 1000).toFixed(1)} s · ${result.buildings} buildings · ${fps} frames/s`
           : 'Loading the model…'}
       </Text>
     </View>
