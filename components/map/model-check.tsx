@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
@@ -27,7 +27,7 @@ export function ModelCheck({
   }, [frames]);
 
   return (
-    <View pointerEvents="none" style={[styles.box, { top: insets.top + 8 }]}>
+    <View pointerEvents="none" style={[styles.box, { top: insets.top + (Platform.OS === 'android' ? 80 : 8) }]}>
       <Text style={styles.text}>
         {result
           ? `Loaded in ${(result.ms / 1000).toFixed(1)} s · ${result.buildings} buildings · ` +

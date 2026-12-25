@@ -1,0 +1,154 @@
+{
+  "about": "Departments and units per building for the department filter (FR-12) and search. Supplied by the developer on Dec 18, 2026 from scraped UTA pages. Keys are the building names exactly as they appear in uta_campus_mobile.glb (Buildings node, userData.buildings). 'abbr' is the model's code, which matches UTA's official room codes. 'searchAliases' are other codes and names people use; search must match them too. 'departments' feed the filter; 'units' are shown on the building screen. Only 24 of the 91 named buildings are covered so far.",
+  "source": "developer, Dec 18, 2026; official codes cross-checked against UTA OIT's classroom list",
+  "buildings": {
+    "Nedderman Hall": {
+      "abbr": "NH",
+      "searchAliases": [],
+      "departments": ["Civil Engineering", "Electrical Engineering"],
+      "units": ["College of Engineering Dean's Office", "Science and Engineering Library"]
+    },
+    "Woolf Hall": {
+      "abbr": "WH",
+      "searchAliases": [],
+      "departments": ["Mechanical and Aerospace Engineering", "Industrial, Manufacturing, and Systems Engineering"],
+      "units": ["Mechanical and Aerospace Engineering deliveries (Room 211)", "Industrial, Manufacturing, and Systems Engineering (Room 420)"]
+    },
+    "Engineering Research Building": {
+      "abbr": "ERB",
+      "searchAliases": [],
+      "departments": ["Bioengineering", "Computer Science and Engineering"],
+      "units": ["College of Science offices and labs"]
+    },
+    "Engineering Lab Building": {
+      "abbr": "ELAB",
+      "searchAliases": ["ELB"],
+      "departments": ["Electrical Engineering", "Materials Science and Engineering"],
+      "units": ["Electrical Engineering labs and offices", "Materials Science and Engineering labs and offices"]
+    },
+    "Civil Engineering Laboratory Building": {
+      "abbr": "CELB",
+      "searchAliases": ["Civil Engineering Lab Building"],
+      "departments": ["Civil Engineering"],
+      "units": ["Civil Engineering teaching and research labs"]
+    },
+    "Aerodynamics Research Building": {
+      "abbr": "ARB",
+      "searchAliases": ["Aerodynamics Research Center"],
+      "departments": ["Mechanical and Aerospace Engineering"],
+      "units": ["Aerodynamics and hypersonic wind tunnel research facilities"],
+      "note": "The developer's list calls it 'Aerodynamics Research Center, ARC'. In the model, ARC is the Amphibian and Reptile Diversity Research Center, so ARC must not be added as an alias here. Department inferred from the wind tunnel research; confirm."
+    },
+    "Life Sciences Building": {
+      "abbr": "LS",
+      "searchAliases": ["LSB"],
+      "departments": ["Biology", "Psychology"],
+      "units": ["College of Science Dean's Office", "Science Learning Center", "Health professions advising"]
+    },
+    "Chemistry & Physics Building": {
+      "abbr": "CPB",
+      "searchAliases": ["Chemistry and Physics Building"],
+      "departments": ["Chemistry and Biochemistry", "Physics"],
+      "units": ["UTA Planetarium", "Chemistry and physics labs", "ATLAS Tier 2 Computing Facility", "CLEAR Lab (Room 233)"]
+    },
+    "Chemistry Research Building": {
+      "abbr": "CRB",
+      "searchAliases": ["W.A. Baker Chemistry Research Building", "Baker Chemistry Research Building"],
+      "departments": ["Chemistry and Biochemistry"],
+      "units": ["Chemistry laboratories, classrooms and faculty offices"]
+    },
+    "Earth and Environmental Sciences": {
+      "abbr": "EES",
+      "searchAliases": ["Earth & Environmental Sciences Building"],
+      "departments": ["Earth and Environmental Sciences"],
+      "units": ["Shimadzu Center for Environmental, Forensics, and Material Science"]
+    },
+    "Science Hall": {
+      "abbr": "SH",
+      "searchAliases": [],
+      "departments": ["Physics"],
+      "units": ["Center of Excellence for High Energy Physics", "Physics and chemistry labs and classrooms", "UTeach Arlington"]
+    },
+    "Pickard Hall": {
+      "abbr": "PKH",
+      "searchAliases": [],
+      "departments": ["Mathematics", "Nursing"],
+      "units": ["Mathematics and nursing classes", "Learning Resource Center Computer Lab", "Math Clinic"]
+    },
+    "University Hall": {
+      "abbr": "UH",
+      "searchAliases": [],
+      "departments": ["Political Science", "Criminology and Criminal Justice", "Sociology and Anthropology"],
+      "units": ["Political Science (Room 206)", "Criminology and Criminal Justice (Room 362)", "Sociology and Anthropology (Room 430)"]
+    },
+    "Carlisle Hall": {
+      "abbr": "CARH",
+      "searchAliases": [],
+      "departments": ["Philosophy and Humanities"],
+      "units": ["Philosophy and Humanities (Room 305)"],
+      "note": "The developer's list gives Carlisle Hall the code CH. In the model and in UTA's official room codes, CH is College Hall and Carlisle Hall is CARH, so CH must not be added as an alias here."
+    },
+    "Hammond Hall": {
+      "abbr": "HH",
+      "searchAliases": [],
+      "departments": ["Education", "Modern Languages", "Linguistics and TESOL"],
+      "units": ["College of Education (5th floor)", "Modern Languages (Room 230)", "Linguistics and TESOL (Rooms 126 and 132)"]
+    },
+    "Trimble Hall": {
+      "abbr": "TH",
+      "searchAliases": [],
+      "departments": ["Education", "Modern Languages"],
+      "units": ["Education Advising (Room 105)", "Additional Modern Languages facilities"]
+    },
+    "Fine Arts Building": {
+      "abbr": "FA",
+      "searchAliases": ["FAB", "Fine Arts Building North"],
+      "departments": ["Art and Art History", "Communication", "Music", "Theatre Arts"],
+      "units": ["Art History, Cinematic Arts, Photography, Visual Communication Design, Art Education, Drawing, 2-D Design", "TV and radio studios", "Irons Recital Hall", "Band Hall", "Recording Studio", "Mainstage Theatre", "Studio Theatre", "Scenic, costume and design studios"],
+      "note": "The list includes Fine Arts Building North. The model has one Fine Arts Building; check whether North is a separate building in the model."
+    },
+    "Studio Arts Center": {
+      "abbr": "SAC",
+      "searchAliases": [],
+      "departments": ["Art and Art History"],
+      "units": ["Clay, Glass, Painting and Sculpture studios", "Gallery West"]
+    },
+    "Swift Center": {
+      "abbr": "SC",
+      "searchAliases": [],
+      "departments": ["Theatre Arts"],
+      "units": ["Dance Studio (Room 126)"]
+    },
+    "Business Building": {
+      "abbr": "COBA",
+      "searchAliases": ["College of Business", "701 S. West St."],
+      "departments": ["Accounting", "Economics", "Finance and Real Estate", "Information Systems and Operations Management", "Management", "Marketing"],
+      "units": ["College of Business"]
+    },
+    "School of Social Work & Smart Hospital": {
+      "abbr": "SWSH",
+      "searchAliases": ["Social Work and Smart Hospital Building", "501 W. Mitchell St."],
+      "departments": ["Social Work", "Nursing"],
+      "units": ["School of Social Work (Admissions in Suite 131)", "Smart Hospital simulation learning center"],
+      "note": "'Nursing' is inferred from the Smart Hospital simulation center; confirm before shipping."
+    },
+    "Maverick Activities Center": {
+      "abbr": "MAC",
+      "searchAliases": [],
+      "departments": ["Kinesiology", "Public Health"],
+      "units": ["Kinesiology Main Office (Room 147)", "Public Health (Room 111)"]
+    },
+    "Physical Education Building": {
+      "abbr": "PEB",
+      "searchAliases": ["PE"],
+      "departments": ["Kinesiology"],
+      "units": ["Athletic Training", "Physical Education and Teacher Education", "Sports Leadership and Management (Room 112)"]
+    },
+    "CAPPA Building": {
+      "abbr": "ARCH",
+      "searchAliases": ["CAPPA", "Building 666", "College of Architecture, Planning and Public Affairs"],
+      "departments": ["Architecture, Planning and Public Affairs"],
+      "units": ["College of Architecture, Planning and Public Affairs"]
+    }
+  }
+}

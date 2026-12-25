@@ -1,4 +1,4 @@
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { Platform } from 'react-native';
 
 import { TabIcons, TabIconsFilled } from '@/components/ui/icon-font';
@@ -14,13 +14,14 @@ const TABS: { name: string; label: string; icon: IconName }[] = [
 ];
 
 const android = Platform.OS === 'android';
+const ios = Platform.OS === 'ios';
 
 /** Each phone's own tab bar: Liquid Glass on iOS 26, Material 3 on Android. */
 export default function TabLayout() {
   return (
     <NativeTabs
       // Every color is set, so Android never falls back to the wallpaper's colors.
-      backgroundColor={android ? Colors.surface : undefined}
+      backgroundColor={ios ? undefined : Colors.surface}
       indicatorColor={Colors.tint}
       rippleColor={Colors.soft}
       tintColor={Colors.blue}

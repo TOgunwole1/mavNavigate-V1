@@ -6,9 +6,7 @@ import { Icon } from '@/components/ui/icon';
 import type { IconName } from '@/components/ui/icon-names';
 import { Colors } from '@/constants/theme';
 
-type Props = {
-  title: string;
-  subtitle?: string;
+type MessageProps = {
   icon: IconName;
   heading: string;
   body?: string;
@@ -16,8 +14,10 @@ type Props = {
   children?: ReactNode;
 };
 
+type Props = MessageProps & { title: string; subtitle?: string };
+
 /** The layout shared by the signed out, nothing yet, no match and didn't load screens. */
-export function MessageScreen({ title, subtitle, icon, heading, body, children }: Props) {
+export function MessageScreen({ title, subtitle, ...message }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -31,17 +31,23 @@ export function MessageScreen({ title, subtitle, icon, heading, body, children }
         {title}
       </Text>
       {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-      <View style={styles.message}>
-        <View style={styles.circle}>
-          <Icon name={icon} size={64} filled />
-        </View>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {heading}
-        </Text>
-        {body && <Text style={styles.body}>{body}</Text>}
-        {children && <View style={styles.actions}>{children}</View>}
-      </View>
+      <Message {...message} />
     </ScrollView>
+  );
+}
+
+export function Message({ icon, heading, body, children }: MessageProps) {
+  return (
+    <View style={styles.message}>
+      <View style={styles.circle}>
+        <Icon name={icon} size={64} filled />
+      </View>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {heading}
+      </Text>
+      {body && <Text style={styles.body}>{body}</Text>}
+      {children && <View style={styles.actions}>{children}</View>}
+    </View>
   );
 }
 

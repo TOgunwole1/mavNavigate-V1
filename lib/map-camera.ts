@@ -12,6 +12,8 @@ export type MapView = {
   heading: number;
   /** 0 looks straight down. */
   tilt: number;
+  /** The 2D map: straight down, north at the top, and roofs don't lean outward. */
+  flat?: boolean;
 };
 
 export type Screen = { width: number; height: number; fov: number };
@@ -35,8 +37,9 @@ export function limitView(view: MapView, limits: Limits): MapView {
     x: clamp(view.x, limits.east, limits.west),
     z: clamp(view.z, limits.south, limits.north),
     distance: clamp(view.distance, limits.minDistance, limits.maxDistance),
-    heading: Math.atan2(Math.sin(view.heading), Math.cos(view.heading)),
-    tilt: clamp(view.tilt, 0, limits.maxTilt),
+    heading: view.flat ? 0 : Math.atan2(Math.sin(view.heading), Math.cos(view.heading)),
+    tilt: view.flat ? 0 : clamp(view.tilt, 0, limits.maxTilt),
+    flat: view.flat,
   };
 }
 
@@ -57,7 +60,7 @@ export function cameraPlacement({ x, z, distance, heading, tilt }: MapView) {
 /** Near the horizon a small movement covers a huge distance, so rays stop at this angle. */
 const STEEPEST_RAY = (75 * Math.PI) / 180;
 
-/** The ground under a point on the screen. */
+/** The ground under a point on the screen. Looking straight down, it's the same in 2D and 3D. */
 export function groundAt(point: Point, view: MapView, screen: Screen): Ground {
   const half = Math.tan((screen.fov * Math.PI) / 360);
   const right = ((2 * point.x) / screen.width - 1) * half * (screen.width / screen.height);
@@ -72,6 +75,28 @@ export function groundAt(point: Point, view: MapView, screen: Screen): Ground {
   return {
     x: view.x - Math.sin(view.heading) * ahead - Math.cos(view.heading) * aside,
     z: view.z + Math.cos(view.heading) * ahead - Math.sin(view.heading) * aside,
+  };
+}
+
+/** Where a point in the model appears on the screen, or null when it's behind the camera. */
+export function screenAt(
+  { x, y, z }: { x: number; y: number; z: number },
+  view: MapView,
+  screen: Screen
+): Point | null {
+  const half = Math.tan((screen.fov * Math.PI) / 360);
+  const east = x - view.x;
+  const north = z - view.z;
+  const sin = Math.sin(view.tilt);
+  const cos = Math.cos(view.tilt);
+  const ahead = -Math.sin(view.heading) * east + Math.cos(view.heading) * north;
+  const aside = -Math.cos(view.heading) * east - Math.sin(view.heading) * north;
+  const depth = view.flat ? view.distance : view.distance + ahead * sin - y * cos;
+  if (depth < 0.05) return null;
+  const up = ahead * cos + y * sin;
+  return {
+    x: ((1 + aside / (depth * half * (screen.width / screen.height))) / 2) * screen.width,
+    y: ((1 - up / (depth * half)) / 2) * screen.height,
   };
 }
 

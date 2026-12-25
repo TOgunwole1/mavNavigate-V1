@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "This app uses your location to show local weather and time on the map."
+        "NSLocationWhenInUseUsageDescription": "MavNavigate uses your location to show you on the map and start routes from where you stand."
       }
     },
     "android": {
