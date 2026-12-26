@@ -1,8 +1,9 @@
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { Platform, Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
-import { Colors } from '@/constants/theme';
+import { NightColors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 
 const ios = Platform.OS === 'ios';
 
@@ -20,6 +21,8 @@ type Props = {
  * quickly doubles or drops letters on Android.
  */
 export function SearchField({ ref, placeholder, autoFocus, onChangeText }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const input = useRef<TextInputInstance>(null);
   const [filled, setFilled] = useState(false);
   const change = (text: string) => {
@@ -41,7 +44,8 @@ export function SearchField({ ref, placeholder, autoFocus, onChangeText }: Props
         accessibilityLabel="Search buildings"
         autoCorrect={false}
         placeholder={placeholder}
-        placeholderTextColor={Colors.textSecondary}
+        placeholderTextColor={colors.textSecondary}
+        keyboardAppearance={colors === NightColors ? 'dark' : 'light'}
         returnKeyType="search"
         style={styles.input}
         onChangeText={change}
@@ -59,7 +63,7 @@ export function SearchField({ ref, placeholder, autoFocus, onChangeText }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   field: {
     minHeight: ios ? 50 : 56,
     paddingLeft: 16,
@@ -68,10 +72,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderRadius: 28,
-    backgroundColor: ios ? Colors.white : Colors.surface,
+    backgroundColor: colors.card,
     borderWidth: ios ? 1 : 0,
-    borderColor: Colors.soft,
+    borderColor: colors.soft,
   },
-  input: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 17, color: Colors.text },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 17, color: colors.text },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-});
+}));
