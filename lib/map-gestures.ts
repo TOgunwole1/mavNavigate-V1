@@ -220,6 +220,14 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
       else set(to);
     },
 
+    /** Starts from another view and comes back to this one. */
+    openFrom(from: { distance: number; tilt: number }, seconds: number) {
+      stop();
+      const to = view;
+      set({ ...view, ...from });
+      flight = { from: view, to, progress: 0, seconds };
+    },
+
     /** Moves to a view, keeping the way the map is turned. */
     flyToView(next: MapView, seconds: number) {
       stop();
@@ -320,6 +328,7 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
           x: from.x + (to.x - from.x) * eased,
           z: from.z + (to.z - from.z) * eased,
           distance: from.distance * (to.distance / from.distance) ** eased,
+          tilt: from.tilt + (to.tilt - from.tilt) * eased,
         });
         if (progress === 1) flight = null;
       }

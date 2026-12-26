@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { TabIcons, TabIconsFilled } from '@/components/ui/icon-font';
 import { ICONS, type IconName } from '@/components/ui/icon-names';
 import { Colors } from '@/constants/theme';
+import { useDarkMap } from '@/hooks/useNight';
 import { useTrip } from '@/lib/trip';
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
@@ -20,21 +21,26 @@ const ios = Platform.OS === 'ios';
 /** Each phone's own tab bar: Liquid Glass on iOS 26, Material 3 on Android. */
 export default function TabLayout() {
   const going = useTrip()?.going ?? false;
+  const dark = useDarkMap();
+  const tint = dark ? Colors.blueOnDark : Colors.blue;
+  const resting = android
+    ? dark ? Colors.disabled : Colors.textSecondary
+    : dark ? Colors.surface : Colors.heading;
+  const chosen = dark ? Colors.surface : Colors.heading;
+  const chosenText = dark ? Colors.surface : Colors.text;
   return (
     <NativeTabs
       hidden={going}
       // Every color is set, so Android never falls back to the wallpaper's colors.
-      backgroundColor={ios ? undefined : Colors.surface}
-      indicatorColor={Colors.tint}
-      rippleColor={Colors.soft}
-      tintColor={Colors.blue}
-      iconColor={{
-        default: android ? Colors.textSecondary : Colors.heading,
-        selected: android ? Colors.heading : Colors.blue,
-      }}
+      backgroundColor={ios ? undefined : dark ? Colors.text : Colors.surface}
+      blurEffect={ios && dark ? 'systemMaterialDark' : undefined}
+      indicatorColor={dark ? Colors.blue : Colors.tint}
+      rippleColor={dark ? Colors.blue : Colors.soft}
+      tintColor={tint}
+      iconColor={{ default: resting, selected: android ? chosen : tint }}
       labelStyle={{
-        default: { color: android ? Colors.textSecondary : Colors.heading },
-        selected: { color: android ? Colors.text : Colors.blue },
+        default: { color: resting },
+        selected: { color: android ? chosenText : tint },
       }}
       labelVisibilityMode="labeled">
       {TABS.map(({ name, label, icon }) => (

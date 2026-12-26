@@ -12,6 +12,7 @@ import { createBuildingSearch } from '../lib/building-search.ts';
 import { prepareCampus, readBuildings, type Building } from '../lib/campus-model.ts';
 import { groundAt, holdGround, screenAt } from '../lib/map-camera.ts';
 import { chooseLabels, labelOrder, labelText } from '../lib/map-labels.ts';
+import { colors } from './solid-colors.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url));
 const buildings: Building[] = JSON.parse(read('data/buildings.json').toString());
@@ -28,7 +29,7 @@ before(async () => {
   const file = read('assets/models/uta_campus.glb');
   const data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
   scene = (await new GLTFLoader().parseAsync(data as ArrayBuffer, '')).scene;
-  prepareCampus(scene);
+  prepareCampus(scene, colors);
 });
 
 test("the app's building list matches the model", () => {
@@ -39,7 +40,8 @@ test("the app's building list matches the model", () => {
 
 for (const [name, view] of [
   ['tilted, as the map opens', open],
-  ['tilted and facing southeast', { ...open, heading: 2.2, tilt: 1 }],
+  // Any steeper, and the SEIR Building hides a small one behind it.
+  ['tilted and facing southeast', { ...open, heading: 2.2, tilt: 0.9 }],
   ['straight down', { ...open, tilt: 0 }],
   ['in 2D', { ...open, tilt: 0, flat: true }],
 ] as const) {
@@ -64,7 +66,7 @@ test('tapping works when the model comes from another copy of three.js, as on ph
     new PhoneLoader().parse(data, '', resolve, reject)
   );
   assert.ok(!(model.scene instanceof Group), 'both use the same copy, so this proves nothing');
-  prepareCampus(model.scene);
+  prepareCampus(model.scene, colors);
   const middle = { x: screen.width / 2, y: screen.height / 2 };
   for (const flat of [false, true]) {
     for (const { id, name, label_point: [x, y, z] } of buildings) {

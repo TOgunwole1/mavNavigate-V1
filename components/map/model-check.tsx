@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
+import { flipNight } from '@/hooks/useNight';
 
-export type LoadResult = { ms: number; buildings: number; expected: number; loaded: number };
+export type LoadResult = { ms: number; buildings: number };
 
-/** Development builds only: says whether the model loaded properly and how often the map draws. */
+/** Development builds only: says whether the model loaded properly and how often the map draws. Tap for day or night. */
 export function ModelCheck({
   result,
   frames,
@@ -27,14 +28,13 @@ export function ModelCheck({
   }, [frames]);
 
   return (
-    <View pointerEvents="none" style={[styles.box, { top: insets.top + (Platform.OS === 'android' ? 80 : 8) }]}>
+    <Pressable onPress={flipNight} style={[styles.box, { top: insets.top + (Platform.OS === 'android' ? 80 : 8) }]}>
       <Text style={styles.text}>
         {result
-          ? `Loaded in ${(result.ms / 1000).toFixed(1)} s · ${result.buildings} buildings · ` +
-            `${result.loaded}/${result.expected} textures · ${fps} frames/s`
+          ? `Loaded in ${(result.ms / 1000).toFixed(1)} s · ${result.buildings} buildings · ${fps} frames/s · tap: day/night`
           : 'Loading the model…'}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

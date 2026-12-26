@@ -1,5 +1,5 @@
 // Copies the building table out of the campus model, so search works without loading the model.
-// Run it after replacing the model: node scripts/building-table.mjs
+// Run it after scripts/campus-scene.mjs makes a new model: node scripts/building-table.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const file = readFileSync(new URL('../assets/models/uta_campus.glb', import.meta.url));

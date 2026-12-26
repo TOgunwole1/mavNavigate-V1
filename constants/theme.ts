@@ -22,6 +22,13 @@ export const Colors = {
   /** Android buttons and highlights, icon circles. */
   tint: '#CDE0EE',
   soft: '#BDD6E6',
+  // The map at night, from the approved night screens. Text on it is `surface`.
+  /** Behind the map. */
+  nightMap: '#0D2033',
+  /** Search and, on iPhone, the map buttons. */
+  nightControl: '#0E2F4A',
+  nightEdge: 'rgba(255, 255, 255, 0.28)',
+
   /** Blue on dark screens. */
   blueOnDark: '#7BAFD4',
 
@@ -36,8 +43,8 @@ export const Colors = {
 
   /** Around the student's position. */
   positionHalo: 'rgba(0, 100, 177, 0.18)',
-  /** Behind the 3D campus. */
-  mapBackground: '#F4F3EE',
+  /** Behind the 3D campus, and the haze that the city fades into. */
+  mapBackground: '#EEF1EF',
 
   // These differ between the iPhone and Android designs.
   screen: Platform.select({ android: '#F8FBFD', default: '#E7F0F6' }),
@@ -46,23 +53,87 @@ export const Colors = {
 
 export type ColorName = keyof typeof Colors;
 
-/** The campus ground, sampled from the approved map screens. */
-export const GroundColors: Record<string, string> = {
-  Ground_Base: '#F4F3EE',
-  Water: '#99B6C8',
-  Parking_Lots: '#DCDDD8',
-  Streets: '#FFFFF7',
-  Walkways: '#FFFBF2',
-  Lawns: '#D4DEC5',
-  Lawns_Curbs: '#C6D3B4',
-  Athletic_Fields: '#C6D3B4',
-  Athletic_Fields_Curbs: '#C6D3B4',
+/** The 3D campus and the city around it. Approved Dec 24, 2026. */
+const dayMap = {
+  ground: {
+    Ground_Base: '#E9EBE6',
+    City_Green: '#D3E4C3',
+    City_Water: '#A5D0EA',
+    City_Rail: '#CFD4D6',
+    City_Streets: '#FFFFFF',
+    City_Roads: '#FFFFFF',
+    Water: '#8FC5E8',
+    Parking_Lots: '#DFE3E4',
+    Streets: '#FFFFFF',
+    Walkways: '#FDF8EC',
+    Lawns: '#C3DFA9',
+    Lawns_Curbs: '#B2D096',
+    Athletic_Fields: '#A3D08A',
+    Athletic_Fields_Curbs: '#93C179',
+  } as Record<string, string>,
+  city: '#E3E5E2',
+  walls: { tan: '#C9A883', red: '#B98672', glass: '#8EA3B4' },
+  windows: { plain: '#D9DFE3', glass: '#BCD3E2' },
+  roofs: '#F6EEE0',
+  roofEdges: '#FFFAF0',
+  trees: '#B9E08F',
+  shadows: '#C3CCD0',
+  /** Behind everything, and the haze that the city fades into. */
+  background: Colors.mapBackground as string,
+  /** The light from above, from below and from the sun, and how strong it is. */
+  sky: '#FFFFFF',
+  bounce: '#D9E2E8',
+  sun: '#FFF3DF',
+  skyStrength: 2.15,
+  sunStrength: 1.55,
+  /** Lit windows, by night. */
+  lamps: null as { bright: string; dim: string; strength: number } | null,
 };
 
-/** The 2D map, sampled from the approved 2D screens. */
-export const FlatMapColors = {
+const nightMap: typeof dayMap = {
+  ground: {
+    Ground_Base: '#10263B',
+    City_Green: '#163A3B',
+    City_Water: '#123F63',
+    City_Rail: '#1D364C',
+    City_Streets: '#1F3C56',
+    City_Roads: '#54606A',
+    Water: '#164D78',
+    Parking_Lots: '#1A3248',
+    Streets: '#2C4A64',
+    Walkways: '#24425C',
+    Lawns: '#1B4744',
+    Lawns_Curbs: '#215250',
+    Athletic_Fields: '#1F5A4C',
+    Athletic_Fields_Curbs: '#27695A',
+  } as Record<string, string>,
+  city: '#1A334B',
+  walls: { tan: '#40505F', red: '#4A4450', glass: '#33495F' },
+  windows: dayMap.windows,
+  roofs: '#4A5F74',
+  roofEdges: '#6986A0',
+  trees: '#3F7D6B',
+  shadows: '#0A1A2A',
+  background: Colors.nightMap,
+  sky: '#FFFFFF',
+  bounce: '#D9E2E8',
+  sun: '#A9C8FF',
+  skyStrength: 1.7,
+  sunStrength: 1.1,
+  lamps: { bright: '#FFD891', dim: '#D99A4A', strength: 0.85 },
+};
+
+export const SolidMapColors = { day: dayMap, night: nightMap };
+
+/** The 2D map: by day sampled from the approved 2D screens, by night in the 3D map's colors. */
+const dayFlatMap = {
   ground: {
     Ground_Base: '#FFFFFF',
+    City_Green: '#EDF6EA',
+    City_Water: '#D3EAF8',
+    City_Rail: '#E1E5E7',
+    City_Streets: '#F1F3F5',
+    City_Roads: '#E7EBEE',
     Water: '#B4DCF5',
     Parking_Lots: '#E7EBEE',
     Streets: '#FFFFFF',
@@ -72,6 +143,17 @@ export const FlatMapColors = {
     Athletic_Fields: '#DDEFD7',
     Athletic_Fields_Curbs: '#DDEFD7',
   } as Record<string, string>,
+  city: '#F4F2EE',
   buildings: '#E8E0D3',
   shadows: '#C4C8C9',
+};
+
+export const FlatMapColors = {
+  day: dayFlatMap,
+  night: {
+    ground: nightMap.ground,
+    city: '#1A334B',
+    buildings: '#3E5468',
+    shadows: '#0A1A2A',
+  } satisfies typeof dayFlatMap,
 };

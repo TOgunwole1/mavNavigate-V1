@@ -106,7 +106,7 @@ Show an error with a retry button if the model fails to load (shared `Offline` s
 - Filter buildings by department. A building can hold several departments.
 - The developer supplied departments for **24 of the 91 named buildings**: `revamp/data/building-departments.json`, keyed by the model's building names. Ask for the rest, starting with Ransom Hall, Preston Hall, SEIR, College Hall and the University Administration Building.
 - Add it to the app's building data, not the model, so it can change without a rebuild (NFR-10). Each building gets `departments` (a list) and later `campusArea` (one value).
-- The `Filter` screen also shows campus area (FR-25) and class schedule import (FR-26, FR-27). Those are **Should** requirements and not in this build unless everything else is done. Leave them out or ask.
+- The `Filter` screen also shows campus area (FR-25), which isn't in this build unless everything else is done, and class schedule import (FR-26, FR-27), which comes later: `16-schedule-import.md`.
 
 ### Position (FR-13, FR-14)
 

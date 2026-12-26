@@ -39,6 +39,7 @@ All of it is in this release. The finished build is due **December 29, 2026**. S
 | [`13-photos.md`](13-photos.md) | The shared photo pipeline for posts and listings |
 | [`14-testing-and-release.md`](14-testing-and-release.md) | Every "done when" check, the final test day, and store release |
 | [`15-open-questions.md`](15-open-questions.md) | Decisions only the developer can make, and numbers not yet approved |
+| [`16-schedule-import.md`](16-schedule-import.md) | **Later:** class schedule import, shown on the map as My schedule |
 | [`data/`](data/) | `building-departments.json` (departments per building, for the filter and search), `schema-changes-2026-12-18.sql` (approved, 22 → 26 tables), `schema-proposed.sql` (not yet approved) |
 | [`SERVICES_AGENT.md`](SERVICES_AGENT.md) | **Self-contained brief for the agent building the services** (Accounts, Social, Marketplace in Spring Boot; MavPulse in Node). Give it this file alone |
 
