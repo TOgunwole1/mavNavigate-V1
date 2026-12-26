@@ -44,6 +44,39 @@ export const Settings = {
     /** The most a place may land from where it really is, in meters. The tests hold it to this. */
     converterLimit: 15,
   },
+  route: {
+    /** Ask for a new route after this far off the line, for this long, and no more often than this. */
+    offMeters: 30,
+    offMs: 10_000,
+    everyMs: 15_000,
+    /** Closer than this to the end counts as there. */
+    arriveMeters: 15,
+    /** The part of the screen that a route fits in, between the start and end card and the sheet. */
+    clear: { left: 0.12, top: 0.3, right: 0.88, bottom: 0.54 },
+    /** The line's width and its white edge, in points. */
+    width: 11,
+    edge: 3,
+    /** On the way: where the student's place goes on the screen, how close, and when to go back to it. */
+    follow: { across: 0.5, down: 0.6, distance: 1.5, afterTouchMs: 8_000 },
+    /** Routes on campus use the street map too. False draws them on the 3D campus instead. */
+    streetsOnCampus: true as boolean,
+    /** How far past the edge of campus the street map takes over again, when it's false. */
+    leaveCampusMeters: 60,
+    /**
+     * The street map. `top` and `bottom` are the shares of the screen that other parts cover, first
+     * while choosing a route and then on the way. Apple's map uses `altitude`, Google's uses `zoom`.
+     */
+    streets: {
+      choosing: { top: 0.2, bottom: 0.41 },
+      going: { top: 0.3, bottom: 0.2 },
+      margin: 44,
+      tilt: 50,
+      /** How close to follow: on foot, then riding or driving. */
+      near: { altitude: 350, zoom: 18 },
+      far: { altitude: 700, zoom: 17 },
+      turnMs: 600,
+    },
+  },
   /** The phone's own position: how far it moves before the map hears, and when to stop trying. */
   position: { everyMeters: 5, giveUpMs: 20_000 },
 } as const;

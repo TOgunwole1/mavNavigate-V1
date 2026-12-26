@@ -1,0 +1,77 @@
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+
+import { Icon } from '@/components/ui/icon';
+import { Colors } from '@/constants/theme';
+
+const ios = Platform.OS === 'ios';
+
+export type SearchFieldHandle = { clear: () => void };
+
+type Props = {
+  ref?: Ref<SearchFieldHandle>;
+  placeholder: string;
+  autoFocus?: boolean;
+  onChangeText: (text: string) => void;
+};
+
+/**
+ * The building search box. It keeps its own text: writing it back with `value` while someone types
+ * quickly doubles or drops letters on Android.
+ */
+export function SearchField({ ref, placeholder, autoFocus, onChangeText }: Props) {
+  const input = useRef<TextInputInstance>(null);
+  const [filled, setFilled] = useState(false);
+  const change = (text: string) => {
+    setFilled(text !== '');
+    onChangeText(text);
+  };
+  const clear = () => {
+    input.current?.clear();
+    change('');
+  };
+  useImperativeHandle(ref, () => ({ clear }));
+
+  return (
+    <View style={styles.field}>
+      <Icon name="search" size={22} color="textSecondary" />
+      <TextInput
+        ref={input}
+        autoFocus={autoFocus}
+        accessibilityLabel="Search buildings"
+        autoCorrect={false}
+        placeholder={placeholder}
+        placeholderTextColor={Colors.textSecondary}
+        returnKeyType="search"
+        style={styles.input}
+        onChangeText={change}
+      />
+      {filled && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+          style={styles.clear}
+          onPress={clear}>
+          <Icon name="close" size={20} color="textSecondary" />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: {
+    minHeight: ios ? 50 : 56,
+    paddingLeft: 16,
+    paddingRight: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 28,
+    backgroundColor: ios ? Colors.white : Colors.surface,
+    borderWidth: ios ? 1 : 0,
+    borderColor: Colors.soft,
+  },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 17, color: Colors.text },
+  clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+});

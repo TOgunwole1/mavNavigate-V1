@@ -10,18 +10,20 @@ import MODEL from '@/assets/models/uta_campus.glb';
 import { MapLabel } from '@/components/map/map-labels';
 import { MapPointer } from '@/components/map/map-pointer';
 import { MyPositionDot } from '@/components/map/my-position-dot';
+import { RouteLine } from '@/components/map/route-line';
 import { useMapOverlay } from '@/components/map/use-map-overlay';
 import { Settings } from '@/constants/settings';
 import { Colors, FlatMapColors, GroundColors } from '@/constants/theme';
 import { pickBuilding } from '@/lib/building-picker';
 import { BUILDINGS } from '@/lib/buildings';
 import { drawFlat, prepareCampus } from '@/lib/campus-model';
-import { screenAt, type Ground, type MapView, type Point, type Screen } from '@/lib/map-camera';
+import { fitView, screenAt, type Ground, type MapView, type Point, type Screen } from '@/lib/map-camera';
 import { createMapCameras } from '@/lib/map-cameras';
 import { createMapGestures, type MapGestures } from '@/lib/map-gestures';
 import type { Selection } from '@/lib/map-selection';
 
 const { fov, open, limits, focus, fingerRadius, gestures: gestureSettings } = Settings.map;
+const { clear: clearPart, follow: followSettings } = Settings.route;
 
 /** Forgets a failed load, so the next try starts over. */
 export const forgetCampusModel = () => useGLTF.clear(MODEL);
@@ -33,6 +35,11 @@ type Props = {
   /** The student's place on campus. A new one with `center` moves the map there. */
   here: Ground | null;
   centerHere: boolean;
+  /** The route to draw. A new one moves the map until all of it shows, unless `following`. */
+  route: Ground[] | null;
+  /** On the way: keeps the student in view. `bearing` is the way they're going. */
+  following: boolean;
+  bearing?: number;
   /** A tap on a building, or on open ground (null). */
   onPick: (id: number | null) => void;
   onReady?: (scene: Object3D) => void;
@@ -45,6 +52,9 @@ export function CampusMap({
   selection,
   here,
   centerHere,
+  route,
+  following,
+  bearing,
   onPick,
   onReady,
   onFrame,
@@ -60,7 +70,7 @@ export function CampusMap({
   });
   useEffect(() => gestures.listen((point) => onTap(point)), [gestures]);
 
-  const { places, herePlace, shown, follow } = useMapOverlay(here, selection?.id);
+  const { places, herePlace, shown, follow } = useMapOverlay(here, selection?.id, bearing);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -101,12 +111,43 @@ export function CampusMap({
     redrawRef.current?.();
   }, [centerHere, gestures, here, reducedMotion]);
 
+  useEffect(() => {
+    if (route && !following) {
+      const { view, screen } = gestures;
+      const area = {
+        left: screen.width * clearPart.left,
+        top: screen.height * clearPart.top,
+        right: screen.width * clearPart.right,
+        bottom: screen.height * clearPart.bottom,
+      };
+      const fitted = fitView(route, area, view, screen, limits);
+      gestures.flyToView(fitted, reducedMotion ? 0 : focus.seconds);
+    }
+    redrawRef.current?.();
+  }, [following, gestures, reducedMotion, route]);
+
+  const touchedAt = useRef(0);
+  useEffect(() => {
+    // Leave the map alone for a while after the student moves it.
+    if (here && following && Date.now() - touchedAt.current > followSettings.afterTouchMs) {
+      const { view, screen } = gestures;
+      const point = {
+        x: screen.width * followSettings.across,
+        y: screen.height * followSettings.down,
+      };
+      const distance = Math.min(view.distance, followSettings.distance);
+      gestures.flyTo(here, point, distance, reducedMotion ? 0 : focus.seconds);
+    }
+    redrawRef.current?.();
+  }, [bearing, following, gestures, here, reducedMotion]);
+
   const onTouch = ({ nativeEvent }: GestureResponderEvent, lifted = false) => {
     // Some phones still list a finger in the event that says it lifted.
     const gone = lifted ? nativeEvent.changedTouches.map((touch) => touch.identifier) : [];
     const fingers = nativeEvent.touches
       .filter((touch) => !gone.includes(touch.identifier))
       .map((touch) => ({ id: touch.identifier, x: touch.pageX, y: touch.pageY }));
+    touchedAt.current = Date.now();
     gestures.touch(fingers, nativeEvent.timestamp);
     redrawRef.current?.();
   };
@@ -137,6 +178,7 @@ export function CampusMap({
         <Suspense fallback={null}>
           <Campus onLoaded={onLoaded} />
         </Suspense>
+        {route && <RouteLine line={route} gestures={gestures} />}
         <Camera gestures={gestures} redrawRef={redrawRef} follow={follow} onFrame={onFrame} />
       </Canvas>
       {/* Screen readers use search instead: these names move with the map. */}
@@ -151,7 +193,7 @@ export function CampusMap({
               <MapLabel key={id} id={id} name={BUILDINGS[id].name} places={places} />
             )
         )}
-        {here && <MyPositionDot place={herePlace} />}
+        {here && <MyPositionDot place={herePlace} going={following} />}
         {selection && <MapPointer key={selection.id} id={selection.id} places={places} />}
       </View>
       {/* Takes every touch, so the canvas never moves the camera itself. */}

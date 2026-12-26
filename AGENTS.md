@@ -36,7 +36,7 @@ You're helping one developer build the **phone app** of **MavNavigate**, a campu
 3. **Location stays on the phone**, except the start and end of a route the user asked for. A MavPulse report sends a place, never a position. Ask for permission only when it's first needed. The UTA parking permit is never sent.
 4. **Never log** coordinates, emails, codes, tokens, the MavPulse hidden code, or post, chat and listing text. Log error names and codes only. V1's `console.error(..., err)` calls must not spread to new code.
 5. **Tokens go in secure storage** (`expo-secure-store`, to be added), never AsyncStorage.
-6. **The app talks only to the gateway** and to the public events calendar. Never to a database or an `/internal/` address, and it holds no secret: everything in `EXPO_PUBLIC_*` is readable by anyone.
+6. **The app talks only to the gateway** and to the public events calendar. The one exception is the street map under a route, which the phone loads from Apple or Google (developer's choice, Dec 24, 2026): it tells them which area is on screen, so show it only for a route. Browsing campus stays on the 3D model. Never to a database or an `/internal/` address, and it holds no secret: everything in `EXPO_PUBLIC_*` is readable by anyone.
 7. **If one service is down, everything else keeps working.** Every remote screen needs loading, empty, error-with-retry and offline states.
 8. **Missing is not "nothing".** A null feed means it couldn't be reached. Never show "all quiet" without a fresh answer.
 9. **Never quietly route someone up stairs** when they asked for step-free.
@@ -55,7 +55,7 @@ You're helping one developer build the **phone app** of **MavNavigate**, a campu
 
 ## Run and check
 
-Node 22. This computer runs Linux with **an Android emulator, `mavnav_test` with Expo Go 58, in `~/Android/Sdk` since Dec 24, but it can't run the iOS simulator**. The developer tests in Android Studio, Xcode and Expo Go on their iPhone (Expo Go 58 is on the App Store). MapLibre will need a development build.
+Node 22. This computer runs Linux with **an Android emulator, `mavnav_test` with Expo Go 58, in `~/Android/Sdk` since Dec 24, but it can't run the iOS simulator**. The developer tests in Android Studio, Xcode and Expo Go on their iPhone (Expo Go 58 is on the App Store). `react-native-maps` is in Expo Go.
 
 ```sh
 npm install
@@ -67,7 +67,7 @@ npm test
 
 - `tsc` and lint don't depend on each other: run them side by side.
 - **Baseline, Dec 24, 2026 (Expo 58):** `tsc` is clean. Lint has 1 warning and no errors. Add none. `npx expo-doctor` passes; run it after changing dependencies.
-- **Tests** are in `tests/` and run on Node's own test runner, for code that doesn't import React Native (such code uses relative imports ending in `.ts`). The session refresh and API client have them. So do the map's camera, gestures, 2D style, search, tapping all 131 buildings in 2D and 3D, and the coordinate converter. So does event sorting.
+- **Tests** are in `tests/` and run on Node's own test runner, for code that doesn't import React Native (such code uses relative imports ending in `.ts`). The session refresh and API client have them. So do the map's camera, gestures, 2D style, search, tapping all 131 buildings in 2D and 3D, and the coordinate converter. So do event sorting and routes.
 - After changing `.env` or `babel.config.js`, restart with `npx expo start -c`.
 
 ## The code today
@@ -77,11 +77,15 @@ Expo 58, React Native 0.88, React 19.3, expo-router 58 (typed routes), TypeScrip
 | Path | State |
 | --- | --- |
 | `app/(tabs)/map.tsx`, `components/map/`, `lib/campus-model.ts`, `lib/map-camera.ts`, `lib/map-gestures.ts` | The new model, drawn only when something changes. Touch works like Apple Maps (the developer's choice, Dec 24): one finger only moves, pinch zooms, twist turns, two fingers up or down tilt. V1's weather and location request are gone. `lib/map-cameras.ts` has the 3D and 2D cameras; `drawFlat` restyles the same model for 2D. |
-| `app/location.tsx`, `lib/my-position.ts`, `components/map/map-controls.tsx` | The position button, the screen that explains it before the phone asks, and the dot or the off campus notice. Followed only while the map shows. "Choose a start building instead" waits for step 3 |
-| `app/search.tsx`, `app/building.tsx`, `lib/map-selection.ts` | Search and the building sheet. Both the map and the sheet follow one selected building. The sheet has no travel times, study spots, events or saving yet; search has no Filter button or walking times yet |
+| `app/location.tsx`, `lib/my-position.ts`, `components/map/map-controls.tsx` | The position button, the screen that explains it before the phone asks, and the dot or the off campus notice. Followed only while the map shows. "Choose a start building instead" shows when a route needs a start. Android is asked for GPS only, so refusing Google's Location Accuracy prompt doesn't stop it |
+| `app/search.tsx`, `app/building.tsx`, `lib/map-selection.ts` | Search and the building sheet. Both the map and the sheet follow one selected building. Ask `useSegments` whether the sheet is open, never the selection: a sheet that failed to open once left every later tap dead. The sheet has no travel times (a route is one request, so a time shows after its way of travel is tapped), study spots, events or saving yet; search has no Filter button or walking times yet |
 | `data/buildings.json`, `data/building-departments.json` | The building list, so search works without the model (`node scripts/building-table.mjs` rebuilds it), and the app's copy of the departments and other names |
-| `app/(tabs)/on-campus.tsx`, `app/event/[id].tsx`, `hooks/useEvents.ts` | Events, search and saving work. The filters, Directions and the error state don't |
+| `app/(tabs)/on-campus.tsx`, `app/event/[id].tsx`, `hooks/useEvents.ts` | Events, search and saving work. The filters don't |
 | `app/(tabs)/grubs.tsx`, `market.tsx`, `social.tsx` | "No deals right now", and the signed out screen without its Sign in button until step 5 |
+| `app/directions.tsx`, `app/start.tsx`, `components/route/`, `lib/trip.ts`, `lib/routes.ts`, `hooks/useGuidance.ts` | Directions. `lib/trip.ts` holds the one trip that the map and the sheets share; closing the sheet drops it unless Start was pressed. `lib/routes.ts` reads the reply and works out progress, and is tested with a real reply |
+| `components/map/street-map.tsx` | The street map for routes: Apple's on iPhone, Google's on Android. The line on it is ours, from Routes. **Before an Android build:** it needs a Google Maps key, and Google's terms forbid its map "with or near a non-Google map" in one app, which may cover our 3D campus. Settle that first, or use MapLibre on Android |
+| `components/map/route-line.tsx`, `lib/route-ribbon.ts` | The line on the 3D campus, used only when `Settings.route.streetsOnCampus` is false |
+| `components/search-field.tsx` | The building search box. It never writes its text back while someone types: that doubled letters on Android |
 | `constants/theme.ts`, `constants/settings.ts` | The UTA palette by name; numbers that may change |
 | `components/ui/icon-names.ts` | Every icon by meaning. Android draws them from `assets/fonts` (Rounded, cut down to these icons; how to add one is in its README) |
 | `components/message-screen.tsx`, `components/sign-in-prompt.tsx` | The shared signed out, empty, no match and didn't load layout |
@@ -106,7 +110,7 @@ File by file: `revamp/01-current-state.md`.
 | --- | --- | --- |
 | 1. Foundation: Expo upgrade, test builds, theme, icons, five tabs, API client | `02` | Expo 58 upgrade and system fonts done Dec 24, 2026, not yet seen on a phone. Theme, icons, five tabs, shared message screen and API client written Dec 24, on `foundation`: checked and bundled, not seen on a phone. Left: test builds, app IDs and name, opening screen and app icon, secure token storage |
 | 2. Map | `03` | Model loading, camera and touch controls written Dec 24, on `campus-map`, with a development-only line showing load time, textures and frames. The model is seen on an iPhone. Touch controls, building taps, labels, pointer, search and the building sheet written Dec 24: tested and seen in a browser, not on a phone. 2D view, position and converter written Dec 24: the same. Building taps fixed Dec 24 (the tap limits were too strict for a real finger) and seen working in the Android emulator, not yet on an iPhone. Left: department filter (how the map marks the buildings is undecided), layers and Report buttons (step 4) |
-| 3. Directions | `04` | Not started |
+| 3. Directions | `04` | Written Dec 24, on `directions`: choosing a start, walk, ride or drive, step-free, the line, the turn banner, rerouting, and Directions from an event. Seen working in the Android emulator with the live service, not on a real phone or an iPhone. Routes show on a street map (`react-native-maps`), on campus too since Dec 24 (the developer's choice; `Settings.route.streetsOnCampus`). The off-campus map was seen in the Android emulator Dec 24, not on an iPhone. Left: parking lots, permits and bike racks (Routes needs `park`), the written step list, blocked crossings (step 4) |
 | 4. MavPulse, events and Grubs | `05`, `06` | Not started |
 | 5. Login and safety | `10` | Not started |
 | 6. Social board and photos | `11`, `13` | Not started |

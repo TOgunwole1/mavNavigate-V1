@@ -8,35 +8,58 @@ import { CampusMap, forgetCampusModel } from '@/components/map/campus-map';
 import { MapControls } from '@/components/map/map-controls';
 import { ModelCheck, type LoadResult } from '@/components/map/model-check';
 import { MessageScreen } from '@/components/message-screen';
+import { OnTheWay } from '@/components/route/on-the-way';
+import { RouteCard } from '@/components/route/route-card';
+import { StreetMap } from '@/components/map/street-map';
 import { Button } from '@/components/ui/button';
 import { Colors } from '@/constants/theme';
+import { useGuidance } from '@/hooks/useGuidance';
 import { countTextures, readBuildings } from '@/lib/campus-model';
 import { selectBuilding, useSelection } from '@/lib/map-selection';
+import { toCoordinate } from '@/lib/campus-coordinates';
 import { hideMyPosition, showMyPosition, useMyPosition } from '@/lib/my-position';
+import { answerFor, placeOf, startOf, useTrip } from '@/lib/trip';
 
 export default function MapScreen() {
   const router = useRouter();
+  const [root, tab] = useSegments();
   const selection = useSelection();
+  const trip = useTrip();
 
   // Closing the building's sheet, by button or by swipe, brings the map back into focus.
   useFocusEffect(useCallback(() => selectBuilding(null), []));
 
   const onPick = (id: number | null) => {
+    // While a route shows, a stray tap must not replace it.
+    if (trip) return;
+    // Ask what is on the screen. A selection alone doesn't prove it: if its sheet ever failed to
+    // open, every later tap would do nothing.
+    const sheetOpen = root === 'building';
     if (id === null) {
-      if (selection) router.dismissTo('/map');
+      if (sheetOpen) router.dismissTo('/map');
+      else selectBuilding(null);
       return;
     }
     selectBuilding({ id, center: false });
-    // With the sheet already open, it follows the selection by itself.
-    if (!selection) router.navigate('/building');
+    // A sheet that's already open follows the selection by itself.
+    if (!sheetOpen) router.navigate('/building');
   };
 
   const [flat, setFlat] = useState(false);
 
   // Sheets over the map keep the position going. Another tab pauses it.
-  const [root, tab] = useSegments();
   const position = useMyPosition(root !== '(tabs)' || tab === 'map');
-  const onCampus = position.status === 'on' && position.metersAway === 0 ? position : null;
+
+  const answer = trip ? answerFor(trip) : undefined;
+  const ready = answer?.status === 'ready' ? answer : null;
+  const progress = useGuidance(trip, position);
+  const streets = trip?.streets ? trip.from : null;
+  const here = position.status === 'on' ? toCoordinate(position.ground) : null;
+  // On the way, the 3D campus keeps showing a student who is just past its edge.
+  const onCampus =
+    position.status === 'on' && !streets && (position.metersAway === 0 || progress)
+      ? position
+      : null;
 
   const onMyPosition = async () => {
     const allowed = await getForegroundPermissionsAsync().catch(() => null);
@@ -68,21 +91,46 @@ export default function MapScreen() {
     <View style={styles.screen}>
       <CampusMap
         flat={flat}
-        selection={selection}
+        selection={trip?.pointer ?? selection}
         here={onCampus?.ground ?? null}
-        centerHere={onCampus?.center ?? false}
+        centerHere={!trip && (onCampus?.center ?? false)}
+        route={streets ? null : (ready?.line ?? null)}
+        following={progress !== null && !streets}
+        bearing={progress?.bearing}
         onPick={onPick}
         onReady={__DEV__ ? onReady : undefined}
         onFrame={__DEV__ ? onFrame : undefined}
       />
-      <MapControls
-        flat={flat}
-        onFlat={setFlat}
-        position={position}
-        onMyPosition={() => void onMyPosition()}
-        onHidePosition={hideMyPosition}
-      />
-      {__DEV__ && <ModelCheck result={result} frames={frames} />}
+      {trip && streets && (
+        <StreetMap
+          line={ready?.route.line ?? null}
+          start={startOf(streets)}
+          end={placeOf(trip.to)}
+          here={here ?? (streets.kind === 'here' ? streets.at : null)}
+          going={trip.going}
+          onFoot={trip.mode === 'walk'}
+          following={progress !== null}
+          bearing={progress?.bearing}
+        />
+      )}
+      {!trip && (
+        <MapControls
+          flat={flat}
+          onFlat={setFlat}
+          position={position}
+          onMyPosition={() => void onMyPosition()}
+          onHidePosition={hideMyPosition}
+        />
+      )}
+      {trip && !trip.going && <RouteCard trip={trip} />}
+      {trip?.going && ready && (
+        <OnTheWay
+          route={ready.route}
+          progress={progress}
+          at={progress && position.status === 'on' ? position.seenAt : ready.askedAt}
+        />
+      )}
+      {__DEV__ && !trip && <ModelCheck result={result} frames={frames} />}
     </View>
   );
 }

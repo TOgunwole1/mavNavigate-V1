@@ -33,6 +33,7 @@ export const ICONS = {
   straight: { ios: 'arrow.up', android: 0xe5d8 }, // arrow_upward
   back: { ios: 'chevron.left', android: 0xe5c4 }, // arrow_back
   turnLeft: { ios: 'arrow.turn.up.left', android: 0xeba6 }, // turn_left
+  turnRight: { ios: 'arrow.turn.up.right', android: 0xebab }, // turn_right
   place: { ios: 'mappin', android: 0xe0c8 }, // location_on
   like: { ios: 'heart', iosFilled: 'heart.fill', android: 0xe87d }, // favorite
   photo: { ios: 'photo', android: 0xe3f4 }, // image
