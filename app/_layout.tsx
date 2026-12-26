@@ -4,7 +4,7 @@ import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { LogBox } from 'react-native';
+import { LogBox, Platform } from 'react-native';
 import 'react-native-reanimated';
 import { TamaguiProvider } from 'tamagui';
 
@@ -24,6 +24,11 @@ LogBox.ignoreLogs([
 export const unstable_settings = {
   anchor: '(tabs)',
 };
+
+const ios = Platform.OS === 'ios';
+// iOS 26 draws its own Liquid Glass sheet behind a clear screen.
+const glass = ios && Number.parseInt(String(Platform.Version), 10) >= 26;
+const sheetStyle = { backgroundColor: glass ? 'transparent' : Colors.screen };
 
 const navigationTheme = {
   ...DefaultTheme,
@@ -54,6 +59,41 @@ export default function RootLayout() {
         <Stack>
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="event/[id]" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="building"
+            options={{
+              headerShown: false,
+              presentation: 'formSheet',
+              sheetAllowedDetents: 'fitToContents',
+              sheetGrabberVisible: true,
+              // The map behind stays clear and can still be moved and tapped.
+              sheetLargestUndimmedDetentIndex: 'last',
+              contentStyle: sheetStyle,
+            }}
+          />
+          <Stack.Screen
+            name="location"
+            options={{
+              headerShown: false,
+              presentation: 'formSheet',
+              sheetAllowedDetents: 'fitToContents',
+              sheetGrabberVisible: true,
+              contentStyle: sheetStyle,
+            }}
+          />
+          <Stack.Screen
+            name="search"
+            options={{
+              headerShown: false,
+              ...(ios && {
+                presentation: 'formSheet' as const,
+                sheetAllowedDetents: [1],
+                sheetGrabberVisible: true,
+                contentStyle: sheetStyle,
+              }),
+            }}
+          />
         </Stack>
         <StatusBar style="dark" />
       </ThemeProvider>
