@@ -24,6 +24,8 @@ const { chooseEveryMs, ...rules } = Settings.map.labels;
 export function useMapOverlay(
   here: Ground | null,
   markers: Marker[],
+  /** A shuttle's stops and buses. */
+  spots: Ground[],
   chosenId?: number,
   bearing?: number
 ) {
@@ -38,6 +40,11 @@ export function useMapOverlay(
       place: markerPlace(marker),
     }));
   }, [markers]);
+  const spotPlaces = useSharedValue<number[]>([]);
+  const spotsRef = useRef(spots);
+  useEffect(() => {
+    spotsRef.current = spots;
+  }, [spots]);
   const herePlace = useSharedValue<number[]>([]);
   const hereRef = useRef(here);
   useEffect(() => {
@@ -84,6 +91,15 @@ export function useMapOverlay(
       places.set(next);
       markerPlaces.set(tips);
       markersNow.current = markerBoxes;
+
+      if (spotsRef.current.length > 0) {
+        spotPlaces.set(
+          spotsRef.current.flatMap((spot) => {
+            const at = screenAt({ ...spot, y: 0 }, view, screen);
+            return [at?.x ?? -1000, at?.y ?? -1000];
+          })
+        );
+      }
 
       const me = hereRef.current && screenAt({ ...hereRef.current, y: 0 }, view, screen);
       if (me) herePlace.set([me.x, me.y, (bearingRef.current ?? 0) - view.heading]);
@@ -134,7 +150,7 @@ export function useMapOverlay(
         setShown(fitting);
       }, chooseEveryMs);
     },
-    [herePlace, markerPlaces, places]
+    [herePlace, markerPlaces, places, spotPlaces]
   );
 
   /** The marker under a tap, or null. */
@@ -147,5 +163,5 @@ export function useMapOverlay(
     return hit?.id ?? null;
   }, []);
 
-  return { places, herePlace, shown, markerPlaces, shownMarkers, markerAt, follow };
+  return { places, herePlace, spotPlaces, shown, markerPlaces, shownMarkers, markerAt, follow };
 }

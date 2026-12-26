@@ -1,7 +1,7 @@
 /* eslint-disable react/no-unknown-property -- three.js elements, not HTML */
 import { useGLTF } from '@react-three/drei/native';
 import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
-import { Suspense, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { Object3D } from 'three';
@@ -12,14 +12,15 @@ import { MapMarker, markerPlace } from '@/components/map/map-marker';
 import { MapPointer } from '@/components/map/map-pointer';
 import { MyPositionDot } from '@/components/map/my-position-dot';
 import { RouteLine } from '@/components/map/route-line';
+import { ShuttleSpots, type ShuttleDrawing } from '@/components/map/shuttle-spots';
 import { useMapOverlay } from '@/components/map/use-map-overlay';
 import { Settings } from '@/constants/settings';
-import { FlatMapColors, SolidMapColors } from '@/constants/theme';
+import { Colors, FlatMapColors, SolidMapColors } from '@/constants/theme';
 import { useNight } from '@/hooks/useNight';
 import { pickBuilding } from '@/lib/building-picker';
 import { BUILDINGS } from '@/lib/buildings';
 import { drawFlat, paintCampus, prepareCampus, setRise } from '@/lib/campus-model';
-import { fitView, screenAt, type Ground, type MapView, type Point, type Screen } from '@/lib/map-camera';
+import { fitFirst, fitView, screenAt, type Ground, type MapView, type Point, type Screen } from '@/lib/map-camera';
 import { createHaze, createMapCameras } from '@/lib/map-cameras';
 import { createMapGestures, type MapGestures } from '@/lib/map-gestures';
 import type { Selection } from '@/lib/map-selection';
@@ -27,6 +28,7 @@ import type { Marker } from '@/lib/reports';
 
 const { fov, open, opening, haze, limits, focus, fingerRadius, gestures: gestureSettings } = Settings.map;
 const { clear: clearPart, follow: followSettings } = Settings.route;
+const { clear: shuttlePart } = Settings.pulse.shuttleOnMap;
 
 /** The opening plays once each time the app starts. */
 let opened = false;
@@ -45,6 +47,8 @@ type Props = {
   centerHere: boolean;
   /** The route to draw. A new one moves the map until all of it shows, unless `following`. */
   route: Ground[] | null;
+  /** The shuttle to draw. A new line moves the map until all of it shows, or else its next bus. */
+  shuttle: ShuttleDrawing | null;
   /** On the way: keeps the student in view. `bearing` is the way they're going. */
   following: boolean;
   bearing?: number;
@@ -65,6 +69,7 @@ export function CampusMap({
   here,
   centerHere,
   route,
+  shuttle,
   following,
   bearing,
   onPick,
@@ -77,14 +82,16 @@ export function CampusMap({
   const redrawRef = useRef<() => void>(null);
   const [gestures] = useState(() => createMapGestures(open, limits, gestureSettings));
 
-  const { places, herePlace, shown, markerPlaces, shownMarkers, markerAt, follow } = useMapOverlay(
+  const spots = useMemo(() => (shuttle ? [...shuttle.stops, ...shuttle.buses] : []), [shuttle]);
+  const { places, herePlace, spotPlaces, shown, markerPlaces, shownMarkers, markerAt, follow } = useMapOverlay(
     here,
     markers,
+    spots,
     selection?.id,
     bearing
   );
   const reducedMotion = useReducedMotion();
-  useEffect(() => redrawRef.current?.(), [markers]);
+  useEffect(() => redrawRef.current?.(), [markers, spots]);
 
   // Listens once: starting again would drop a tap that is still waiting to be a double tap.
   const onTap = useEffectEvent((point: Point) => {
@@ -182,6 +189,31 @@ export function CampusMap({
     redrawRef.current?.();
   }, [following, gestures, reducedMotion, route]);
 
+  const shuttleStops = shuttle?.stops;
+  const fitShuttle = useEffectEvent(() => {
+    if (!shuttle) return;
+    const { view, screen } = gestures;
+    const area = {
+      left: screen.width * shuttlePart.left,
+      top: screen.height * shuttlePart.top,
+      right: screen.width * shuttlePart.right,
+      bottom: screen.height * shuttlePart.bottom,
+    };
+    // Most routes are longer than the map can show. Then it's the bus and its stop, the bus, or the stop.
+    const { line, stops, next } = shuttle;
+    const groups = [[...line, ...stops], next, ...next.map((place) => [place])];
+    const fitted = fitFirst(groups, area, view, screen, {
+      ...limits,
+      minDistance: open.distance,
+    });
+    gestures.flyToView(fitted, reducedMotion ? 0 : focus.seconds);
+    redrawRef.current?.();
+  });
+  useEffect(() => {
+    // Only for another route: its buses move all the time.
+    if (shuttleStops) fitShuttle();
+  }, [shuttleStops]);
+
   const touchedAt = useRef(0);
   useEffect(() => {
     // Leave the map alone for a while after the student moves it.
@@ -268,6 +300,14 @@ export function CampusMap({
         {/* dispose={null}: the model stays loaded for the next visit to the tab. */}
         {campus && <primitive object={campus} dispose={null} />}
         {route && <RouteLine line={route} gestures={gestures} />}
+        {shuttle && shuttle.line.length > 0 && (
+          <RouteLine
+            line={shuttle.line}
+            gestures={gestures}
+            color={shuttle.color}
+            edgeColor={shuttle.light ? Colors.text : Colors.white}
+          />
+        )}
         <Camera gestures={gestures} redrawRef={redrawRef} follow={follow} step={stepOpening} background={look.background} onFrame={drew} />
       </Canvas>
       {/* Screen readers use search instead: these names move with the map. */}
@@ -290,6 +330,7 @@ export function CampusMap({
                 <MapMarker key={marker.id} marker={marker} places={markerPlaces} />
               )
           )}
+        {shuttle && !arriving && <ShuttleSpots shuttle={shuttle} places={spotPlaces} />}
         {here && <MyPositionDot place={herePlace} going={following} />}
         {selection && <MapPointer key={selection.id} id={selection.id} places={places} />}
       </View>

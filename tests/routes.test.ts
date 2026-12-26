@@ -7,7 +7,7 @@ import { Settings } from '../constants/settings.ts';
 import { toGround } from '../lib/campus-coordinates.ts';
 import type { Building } from '../lib/campus-model.ts';
 import { buildingInPlace } from '../lib/event-building.ts';
-import { fitView, screenAt } from '../lib/map-camera.ts';
+import { fitFirst, fitView, screenAt } from '../lib/map-camera.ts';
 import {
   clockText,
   createRerouteCheck,
@@ -142,4 +142,20 @@ test("an event's place finds its building", () => {
   assert.equal(found('The Commons'), 'The Commons');
   assert.equal(found('Business networking lunch, Dallas'), undefined);
   assert.equal(found(''), undefined);
+});
+
+test('a line too long for the map gives way to the next places', () => {
+  const screen = { width: 390, height: 844, fov: Settings.map.fov };
+  const area = { left: 39, top: 135, right: 351, bottom: 388 };
+  const fit = (...groups: { x: number; z: number }[][]) =>
+    fitFirst(groups, area, Settings.map.open, screen, Settings.map.limits);
+  const long = [{ x: -7, z: 0 }, { x: 0, z: 10 }];
+  const near = [{ x: 1, z: 0 }, { x: 0, z: 0.5 }];
+  assert.deepEqual(fit(long, near), fit(near));
+  assert.deepEqual(fit(near, long), fit(near));
+  assert.deepEqual(fit(long, []), fit(long));
+  for (const place of near) {
+    const at = screenAt({ ...place, y: 0 }, fit(long, near), screen);
+    assert.ok(at && at.x >= area.left && at.x <= area.right && at.y >= area.top && at.y <= area.bottom);
+  }
 });

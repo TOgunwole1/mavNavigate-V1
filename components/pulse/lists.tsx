@@ -7,6 +7,7 @@ import { useShuttles } from '@/hooks/usePulse';
 import {
   closureText,
   dayText,
+  noShuttlesText,
   shuttleRows,
   spotText,
   untilText,
@@ -17,6 +18,7 @@ import {
   type StudySpot,
   type WeatherAlert,
 } from '@/lib/pulse';
+import type { ShuttleRoute } from '@/lib/shuttles';
 
 const CHIPS: Partial<Record<SpotLook, ColorName>> = {
   seats: 'clearSoft',
@@ -53,7 +55,7 @@ export function StudySpots({ spots, now, onOpen }: StudyProps) {
   );
 }
 
-export function ShuttleList() {
+export function ShuttleList({ onOpen }: { onOpen: (route: ShuttleRoute) => void }) {
   const styles = useStyles();
   const { status, data, retry } = useShuttles();
   if (!data) {
@@ -61,7 +63,7 @@ export function ShuttleList() {
     return <Unreachable text="Shuttles can’t be reached" onRetry={retry} />;
   }
   const rows = shuttleRows(data);
-  if (rows.length === 0) return <Note>No shuttles are running now.</Note>;
+  if (rows.length === 0) return <Note>{noShuttlesText(data)}</Note>;
   return (
     <Rows>
       {rows.map(({ id, name, color, detail, time }, index) => (
@@ -70,6 +72,7 @@ export function ShuttleList() {
           first={index === 0}
           title={name}
           lines={[detail]}
+          onPress={() => onOpen({ id, name, color })}
           start={<View style={[styles.route, { backgroundColor: color }]} />}
           end={time && <Text style={styles.time}>{time}</Text>}
         />

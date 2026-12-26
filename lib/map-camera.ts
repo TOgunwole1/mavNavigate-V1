@@ -108,14 +108,27 @@ export function holdGround(ground: Ground, point: Point, view: MapView, screen: 
 
 export type Area = { left: number; top: number; right: number; bottom: number };
 
-/** The closest view that shows every place inside `area` of the screen, keeping the map's angle. */
-export function fitView(
-  places: Ground[],
-  area: Area,
-  view: MapView,
-  screen: Screen,
-  limits: Limits
-): MapView {
+/**
+ * The closest view that shows every place inside `area` of the screen, keeping the map's angle. When the
+ * map can't zoom out that far, it's the farthest view.
+ */
+export function fitView(places: Ground[], area: Area, view: MapView, screen: Screen, limits: Limits): MapView {
+  return tryFit(places, area, view, screen, limits).view;
+}
+
+/** Fits the first group of places that the map can show whole, or else does its best with the last. */
+export function fitFirst(groups: Ground[][], area: Area, view: MapView, screen: Screen, limits: Limits): MapView {
+  let fitted = view;
+  for (const places of groups) {
+    if (places.length === 0) continue;
+    const { view: next, whole } = tryFit(places, area, view, screen, limits);
+    fitted = next;
+    if (whole) break;
+  }
+  return fitted;
+}
+
+function tryFit(places: Ground[], area: Area, view: MapView, screen: Screen, limits: Limits) {
   const xs = places.map((place) => place.x);
   const zs = places.map((place) => place.z);
   const middle = {
@@ -139,6 +152,6 @@ export function fitView(
         at.y <= area.bottom
       );
     });
-    if (inside || distance >= limits.maxDistance) return fitted;
+    if (inside || distance >= limits.maxDistance) return { view: fitted, whole: inside };
   }
 }

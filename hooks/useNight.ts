@@ -44,7 +44,7 @@ export function useDarkMap() {
   return night && inSight && !streets;
 }
 
-const SHEETS = ['building', 'directions', 'location', 'right-now', 'layers', 'condition', 'search', 'start'];
+const SHEETS = ['building', 'directions', 'location', 'right-now', 'layers', 'condition', 'shuttle', 'search', 'start'];
 // On Android the report menu lies on a light veil.
 if (Platform.OS === 'ios') SHEETS.push('report');
 

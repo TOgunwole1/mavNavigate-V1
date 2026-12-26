@@ -111,7 +111,7 @@ function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: Con
         </View>
         <Heading
           title="No step-free route found"
-          body="Every route we know to this building has stairs. We won’t send you up stairs without asking."
+          body="Every route we know to this place has stairs. We won’t send you up stairs without asking."
         />
         <Button label="Choose another start" onPress={onChooseStart} />
         <Button

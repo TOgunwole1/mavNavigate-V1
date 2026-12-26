@@ -16,11 +16,15 @@ type SheetProps = {
   subtitle?: string;
   onBack?: () => void;
   onClose: () => void;
+  /** The share of the screen that the list may take. */
+  height?: number;
+  /** Stays under the list while it scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
 /** The frame of the Right now sheet, the lists that open from it, and the report sheets. */
-export function Sheet({ title, subtitle, onBack, onClose, children }: SheetProps) {
+export function Sheet({ title, subtitle, onBack, onClose, height: share = 0.66, footer, children }: SheetProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -38,9 +42,10 @@ export function Sheet({ title, subtitle, onBack, onClose, children }: SheetProps
         <RoundButton icon="close" label="Close" plain={!ios} onPress={onClose} />
       </View>
       {/* The sheet is as tall as what's in it, so the list needs a limit of its own. */}
-      <ScrollView style={{ maxHeight: height * 0.66 }} contentContainerStyle={styles.content}>
+      <ScrollView style={{ maxHeight: height * share }} contentContainerStyle={styles.content}>
         {children}
       </ScrollView>
+      {footer && <View style={styles.footer}>{footer}</View>}
     </View>
   );
 }
@@ -129,6 +134,7 @@ const useStyles = makeStyles((colors) => ({
   },
   subtitle: { marginTop: 3, marginLeft: 4, fontSize: 14, color: colors.textSecondary },
   content: { paddingTop: 14, paddingHorizontal: 16 },
+  footer: { paddingTop: 14, paddingHorizontal: 16 },
   rows: {
     borderRadius: 22,
     overflow: 'hidden',
