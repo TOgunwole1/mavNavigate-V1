@@ -6,6 +6,15 @@ export const Settings = {
   uploadTimeoutMs: 60_000,
   /** Refresh the access token this long before it expires. */
   refreshEarlyMs: 30_000,
+  signIn: {
+    /** The service allows 5 codes an hour for each address. */
+    newCodeAfterMs: 30_000,
+    /** Wait for a pause in typing before asking whether an alias is free. */
+    aliasPauseMs: 400,
+    /** The service's own limits on graduation: how far ahead, and when the account goes after it. */
+    mostYearsAhead: 8,
+    deletedAfterDays: 90,
+  },
   /** The 3D map's camera, in model units (1 is about 225 m) and radians. */
   map: {
     fov: 40,

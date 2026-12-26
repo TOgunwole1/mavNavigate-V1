@@ -12,6 +12,9 @@ export type TokenStore = {
   clear(): Promise<void>;
 };
 
+/** Sign in again, or confirm the email again. */
+export type Refusal = 'session_ended' | 'recheck_needed';
+
 type Options = {
   store: TokenStore;
   refresh: (refreshToken: string) => Promise<TokenResponse>;
@@ -27,6 +30,7 @@ export function createSession({ store, refresh, refreshEarlyMs, now = Date.now }
   let tokens: Tokens | null = null;
   let loading: Promise<void> | null = null;
   let refreshing: Promise<string> | null = null;
+  let refused: ((code: Refusal) => void) | undefined;
 
   function load() {
     loading ??= store.load().then(
@@ -66,11 +70,18 @@ export function createSession({ store, refresh, refreshEarlyMs, now = Date.now }
     } catch (error) {
       // Only this answer ends the session. A failed network or `recheck_needed` keeps the tokens.
       if (error instanceof ApiError && error.code === 'session_ended') await forget();
+      if (error instanceof ApiError && (error.code === 'session_ended' || error.code === 'recheck_needed'))
+        refused?.(error.code);
       throw error;
     }
   }
 
   return {
+    /** Hears when Accounts won't renew the session, whichever request found out. */
+    whenRefused(listener: (code: Refusal) => void) {
+      refused = listener;
+    },
+
     async isSignedIn() {
       await load();
       return tokens !== null;
@@ -111,7 +122,7 @@ export function createSession({ store, refresh, refreshEarlyMs, now = Date.now }
 
 export type Session = ReturnType<typeof createSession>;
 
-/** Forgets everything when the app closes. For tests, and until secure storage is added. */
+/** Forgets everything when the app closes. For tests and the browser. */
 export function memoryTokenStore(): TokenStore {
   let saved: Tokens | null = null;
   return {
