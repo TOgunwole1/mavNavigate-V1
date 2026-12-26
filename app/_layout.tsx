@@ -44,6 +44,18 @@ const fullSheet = {
     : { presentation: 'modal' as const }),
 };
 
+/** A sheet as tall as what's in it. */
+const lowSheet = {
+  headerShown: false,
+  presentation: 'formSheet' as const,
+  sheetAllowedDetents: 'fitToContents' as const,
+  sheetGrabberVisible: true,
+  contentStyle: sheetStyle,
+};
+
+const isFromMap = (params: object | undefined) =>
+  params !== undefined && 'from' in params && params.from === 'map';
+
 const navigationTheme = {
   ...DefaultTheme,
   colors: {
@@ -108,6 +120,24 @@ export default function RootLayout() {
               sheetGrabberVisible: true,
               contentStyle: sheetStyle,
             }}
+          />
+          <Stack.Screen name="right-now" options={lowSheet} />
+          <Stack.Screen name="layers" options={lowSheet} />
+          <Stack.Screen
+            name="condition"
+            options={({ route }) => ({
+              ...lowSheet,
+              // Opened from its marker, the map stays clear and can still be moved and tapped.
+              ...(isFromMap(route.params) && { sheetLargestUndimmedDetentIndex: 'last' as const }),
+            })}
+          />
+          <Stack.Screen
+            name="report"
+            options={
+              ios
+                ? lowSheet
+                : { headerShown: false, presentation: 'transparentModal', animation: 'fade' }
+            }
           />
           <Stack.Screen name="search" options={fullSheet} />
           <Stack.Screen name="start" options={fullSheet} />
