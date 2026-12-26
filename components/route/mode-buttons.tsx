@@ -1,8 +1,8 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import type { IconName } from '@/components/ui/icon-names';
-import { Colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import type { TravelMode } from '@/lib/routes';
 
 const MODES: { mode: TravelMode; label: string; icon: IconName }[] = [
@@ -21,6 +21,8 @@ type Props = {
 };
 
 export function ModeButtons({ selected, times = {}, onPress }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       {MODES.map(({ mode, label, icon }, index) => {
@@ -34,24 +36,24 @@ export function ModeButtons({ selected, times = {}, onPress }: Props) {
             accessibilityLabel={time ? `${label}, ${time}` : label}
             accessibilityState={{ selected: chosen }}
             onPress={() => onPress(mode)}
-            android_ripple={{ color: Colors.soft }}
+            android_ripple={{ color: colors.soft }}
             style={({ pressed }) => [
               styles.button,
               android && !chosen && index === 1 && styles.inner,
               android && !chosen && index === 0 && styles.start,
               android && !chosen && index === 2 && styles.end,
-              { backgroundColor: chosen ? Colors.blue : Colors.secondaryButton },
+              { backgroundColor: chosen ? colors.blue : colors.secondaryButton },
               pressed && !android && styles.pressed,
             ]}>
             <Icon name={icon} size={24} color={color} filled />
             <View>
               <Text
                 maxFontSizeMultiplier={1.3}
-                style={[time ? styles.small : styles.time, { color: Colors[color] }]}>
+                style={[time ? styles.small : styles.time, { color: colors[color] }]}>
                 {label}
               </Text>
               {time && (
-                <Text maxFontSizeMultiplier={1.3} style={[styles.time, { color: Colors[color] }]}>
+                <Text maxFontSizeMultiplier={1.3} style={[styles.time, { color: colors[color] }]}>
                   {time}
                 </Text>
               )}
@@ -63,7 +65,7 @@ export function ModeButtons({ selected, times = {}, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: android ? 3 : 8 },
   button: {
     flex: 1,
@@ -83,4 +85,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   small: { fontSize: 13, fontWeight: '600' },
   time: { fontSize: 17, fontWeight: '700' },
-});
+}));

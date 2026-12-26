@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Note, Row, Rows, Sheet } from '@/components/pulse/sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { IconName } from '@/components/ui/icon-names';
-import { Colors, type ColorName } from '@/constants/theme';
+import { type ColorName } from '@/constants/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import { answersFor, STATUSES, thanksText, type PlaceType, type ReportPlace } from '@/lib/reports';
 import { sendReport } from '@/lib/send-report';
 
@@ -14,9 +15,9 @@ const ios = Platform.OS === 'ios';
 
 const LOOKS: Record<PlaceType, { icon: IconName; box: ColorName; on: ColorName }> = {
   crossing: { icon: 'crossing', box: 'danger', on: 'white' },
-  closure: { icon: 'closedPath', box: 'orange', on: 'text' },
+  closure: { icon: 'closedPath', box: 'orange', on: 'onBright' },
   parking: { icon: 'car', box: 'blue', on: 'white' },
-  study: { icon: 'studySpot', box: 'orangeSoft', on: 'text' },
+  study: { icon: 'studySpot', box: 'orangeSoft', on: 'onBright' },
 };
 
 type Props = {
@@ -30,6 +31,8 @@ type Props = {
 
 /** What is known about a place, and the two answers a student can send. */
 export function Question({ place, onBack, onClose, onOpen, onSent }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const { id, type, title, state, detail, official } = place;
   const [sending, setSending] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
@@ -52,18 +55,18 @@ export function Question({ place, onBack, onClose, onOpen, onSent }: Props) {
       accessibilityState={{ busy: sending === status, disabled: sending !== null }}
       disabled={sending !== null}
       onPress={() => void send(status)}
-      android_ripple={{ color: Colors.white }}
+      android_ripple={{ color: colors.white }}
       style={({ pressed }) => [
         styles.answer,
-        { backgroundColor: Colors[back] },
+        { backgroundColor: colors[back] },
         ((ios && pressed) || (sending !== null && sending !== status)) && styles.dim,
       ]}>
       {sending === status ? (
-        <ActivityIndicator color={Colors[color]} />
+        <ActivityIndicator color={colors[color]} />
       ) : (
         <Icon name={name} size={28} color={color} filled />
       )}
-      <Text style={[styles.answerText, { color: Colors[color] }]}>{label}</Text>
+      <Text style={[styles.answerText, { color: colors[color] }]}>{label}</Text>
     </Pressable>
   );
 
@@ -95,7 +98,7 @@ export function Question({ place, onBack, onClose, onOpen, onSent }: Props) {
           </Text>
           <View style={styles.answers}>
             {answer(STATUSES[type][0], problem, icon, box, on)}
-            {answer(STATUSES[type][1], none, 'clear', 'clearSoft', 'text')}
+            {answer(STATUSES[type][1], none, 'clear', 'clearSoft', 'onBright')}
           </View>
           {refused && (
             <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.refused}>
@@ -111,6 +114,7 @@ export function Question({ place, onBack, onClose, onOpen, onSent }: Props) {
 
 /** Said after a report was accepted. */
 export function Thanks({ text, onClose }: { text: string; onClose: () => void }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.thanks, { paddingBottom: insets.bottom + 18 }]}>
@@ -128,8 +132,8 @@ export function Thanks({ text, onClose }: { text: string; onClose: () => void })
   );
 }
 
-const styles = StyleSheet.create({
-  heading: { marginLeft: 4, marginBottom: 8, fontSize: 16, fontWeight: '700', color: Colors.text },
+const useStyles = makeStyles((colors) => ({
+  heading: { marginLeft: 4, marginBottom: 8, fontSize: 16, fontWeight: '700', color: colors.text },
   apart: { marginTop: 18 },
   answers: { flexDirection: 'row', gap: 8 },
   answer: {
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
   },
   answerText: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
   dim: { opacity: 0.6 },
-  refused: { marginTop: 14, fontSize: 15, textAlign: 'center', color: Colors.dangerText },
+  refused: { marginTop: 14, fontSize: 15, textAlign: 'center', color: colors.errorText },
   thanks: { paddingTop: 36, paddingHorizontal: 16, alignItems: 'center' },
   done: {
     width: 76,
@@ -153,7 +157,7 @@ const styles = StyleSheet.create({
     borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.clearSoft,
+    backgroundColor: colors.clearSoft,
   },
   title: {
     marginTop: 16,
@@ -161,14 +165,14 @@ const styles = StyleSheet.create({
     fontSize: ios ? 26 : 28,
     fontWeight: ios ? '700' : '600',
     textAlign: 'center',
-    color: Colors.text,
+    color: colors.text,
   },
   body: {
     paddingHorizontal: 10,
     fontSize: 16,
     lineHeight: 23,
     textAlign: 'center',
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
   },
   button: { marginTop: 20, alignSelf: 'stretch' },
-});
+}));

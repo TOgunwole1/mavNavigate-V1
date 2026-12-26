@@ -115,6 +115,7 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 24, 2026 | Built, for the developer to confirm: the map's night look comes on about 20 minutes after sunset on campus, whatever the phone's theme. The 2D map follows it. Sheets, the street map and other tabs stay light, since no dark design exists for them |
 | Dec 24, 2026 | Built, for the developer to confirm: official closures (University Center) show in the Right now sheet but not in the line on the map, where they would hide weather alerts and "all quiet" for months. "All quiet" shows only when every official feed was reached. One report reads "reported blocked", not "blocked" |
 | Dec 25, 2026 | The map follows version 2 of the browser preview: with the layers button, markers and Report button on it |
+| Dec 25, 2026 | Sheets are solid, not Liquid Glass: light by day, navy when the map shows its night look. Text on glass couldn't be read on the developer's iPhone. This replaces "sheets stay light" above |
 | Dec 24, 2026 | Class schedule import is a requirement, built later, on the phone only (`16`) |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
 | — | Aliases, not real names; personal details only in private chats |

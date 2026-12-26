@@ -9,8 +9,9 @@ import 'react-native-reanimated';
 import { TamaguiProvider } from 'tamagui';
 
 import { iconFonts } from '@/components/ui/icon-font';
-import { Colors } from '@/constants/theme';
-import { useDarkMap } from '@/hooks/useNight';
+import { Colors, NightColors } from '@/constants/theme';
+import { SheetColors } from '@/hooks/useColors';
+import { isSheet, useDarkMap, useDarkSheets } from '@/hooks/useNight';
 import config from '../tamagui.config';
 
 // Prevent the splash screen from auto-hiding before the first screen is drawn.
@@ -27,22 +28,12 @@ export const unstable_settings = {
 };
 
 const ios = Platform.OS === 'ios';
-// iOS 26 draws its own Liquid Glass sheet behind a clear screen.
-const glass = ios && Number.parseInt(String(Platform.Version), 10) >= 26;
-const sheetStyle = { backgroundColor: glass ? 'transparent' : Colors.screen };
 
-/** A tall sheet on iPhone, a whole screen on Android. */
-const fullSheet = {
-  headerShown: false,
-  ...(ios
-    ? {
-        presentation: 'formSheet' as const,
-        sheetAllowedDetents: [1],
-        sheetGrabberVisible: true,
-        contentStyle: sheetStyle,
-      }
-    : { presentation: 'modal' as const }),
-};
+/**
+ * A tall sheet on iPhone, a whole screen on Android. Not a `formSheet`: on iPhone that has no height
+ * of its own, so a list in it can't scroll without being moved over what is above it.
+ */
+const fullSheet = { headerShown: false, presentation: 'modal' as const };
 
 /** A sheet as tall as what's in it. */
 const lowSheet = {
@@ -50,7 +41,6 @@ const lowSheet = {
   presentation: 'formSheet' as const,
   sheetAllowedDetents: 'fitToContents' as const,
   sheetGrabberVisible: true,
-  contentStyle: sheetStyle,
 };
 
 const isFromMap = (params: object | undefined) =>
@@ -71,6 +61,8 @@ const navigationTheme = {
 export default function RootLayout() {
   const [loaded, error] = useFonts(iconFonts);
   const darkMap = useDarkMap();
+  // Solid, not glass: text has to stay readable over any part of the map.
+  const sheetBackground = (useDarkSheets() ? NightColors : Colors).screen;
   // A missing icon font must not keep the app closed.
   const ready = loaded || error !== null;
 
@@ -83,7 +75,13 @@ export default function RootLayout() {
   return (
     <TamaguiProvider config={config} defaultTheme="light">
       <ThemeProvider value={navigationTheme}>
-        <Stack>
+        <Stack
+          screenOptions={({ route }) =>
+            isSheet(route.name) ? { contentStyle: { backgroundColor: sheetBackground } } : {}
+          }
+          screenLayout={({ route, children }) =>
+            isSheet(route.name) ? <SheetColors>{children}</SheetColors> : <>{children}</>
+          }>
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="event/[id]" options={{ headerShown: false }} />
@@ -96,7 +94,6 @@ export default function RootLayout() {
               sheetGrabberVisible: true,
               // The map behind stays clear and can still be moved and tapped.
               sheetLargestUndimmedDetentIndex: 'last',
-              contentStyle: sheetStyle,
             }}
           />
           <Stack.Screen
@@ -108,7 +105,6 @@ export default function RootLayout() {
               sheetGrabberVisible: true,
               // The map behind shows the route, and its start and end can be changed there.
               sheetLargestUndimmedDetentIndex: 'last',
-              contentStyle: sheetStyle,
             }}
           />
           <Stack.Screen
@@ -118,7 +114,6 @@ export default function RootLayout() {
               presentation: 'formSheet',
               sheetAllowedDetents: 'fitToContents',
               sheetGrabberVisible: true,
-              contentStyle: sheetStyle,
             }}
           />
           <Stack.Screen name="right-now" options={lowSheet} />
