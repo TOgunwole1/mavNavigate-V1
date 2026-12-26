@@ -55,7 +55,7 @@ You're helping one developer build the **phone app** of **MavNavigate**, a campu
 
 ## Run and check
 
-Node 22. This computer runs Linux with **no Android SDK or emulator found on Dec 24, and it can't run the iOS simulator**. The developer tests in Android Studio, Xcode and Expo Go on their iPhone (Expo Go 58 is on the App Store). MapLibre will need a development build.
+Node 22. This computer runs Linux with **an Android emulator, `mavnav_test` with Expo Go 58, in `~/Android/Sdk` since Dec 24, but it can't run the iOS simulator**. The developer tests in Android Studio, Xcode and Expo Go on their iPhone (Expo Go 58 is on the App Store). MapLibre will need a development build.
 
 ```sh
 npm install
@@ -66,8 +66,8 @@ npm test
 ```
 
 - `tsc` and lint don't depend on each other: run them side by side.
-- **Baseline, Dec 24, 2026 (Expo 58):** `tsc` is clean. Lint has 8 warnings and no errors. Add none. `npx expo-doctor` passes; run it after changing dependencies.
-- **Tests** are in `tests/` and run on Node's own test runner, for code that doesn't import React Native (such code uses relative imports ending in `.ts`). The session refresh and API client have them. The map converter, search, tapping all 131 buildings and event sorting still need them.
+- **Baseline, Dec 24, 2026 (Expo 58):** `tsc` is clean. Lint has 1 warning and no errors. Add none. `npx expo-doctor` passes; run it after changing dependencies.
+- **Tests** are in `tests/` and run on Node's own test runner, for code that doesn't import React Native (such code uses relative imports ending in `.ts`). The session refresh and API client have them. So do the map's camera, gestures, 2D style, search, tapping all 131 buildings in 2D and 3D, and the coordinate converter. So does event sorting.
 - After changing `.env` or `babel.config.js`, restart with `npx expo start -c`.
 
 ## The code today
@@ -76,13 +76,16 @@ Expo 58, React Native 0.88, React 19.3, expo-router 58 (typed routes), TypeScrip
 
 | Path | State |
 | --- | --- |
-| `app/(tabs)/map.tsx` | Draws the old 47.7 MB `university.glb`. Search and taps do nothing; it asks for location on opening, sends the position to a weather site, and redraws all the time. To be rebuilt |
+| `app/(tabs)/map.tsx`, `components/map/`, `lib/campus-model.ts`, `lib/map-camera.ts`, `lib/map-gestures.ts` | The new model, drawn only when something changes. Touch works like Apple Maps (the developer's choice, Dec 24): one finger only moves, pinch zooms, twist turns, two fingers up or down tilt. V1's weather and location request are gone. `lib/map-cameras.ts` has the 3D and 2D cameras; `drawFlat` restyles the same model for 2D. |
+| `app/location.tsx`, `lib/my-position.ts`, `components/map/map-controls.tsx` | The position button, the screen that explains it before the phone asks, and the dot or the off campus notice. Followed only while the map shows. "Choose a start building instead" waits for step 3 |
+| `app/search.tsx`, `app/building.tsx`, `lib/map-selection.ts` | Search and the building sheet. Both the map and the sheet follow one selected building. The sheet has no travel times, study spots, events or saving yet; search has no Filter button or walking times yet |
+| `data/buildings.json`, `data/building-departments.json` | The building list, so search works without the model (`node scripts/building-table.mjs` rebuilds it), and the app's copy of the departments and other names |
 | `app/(tabs)/on-campus.tsx`, `app/event/[id].tsx`, `hooks/useEvents.ts` | Events, search and saving work. The filters, Directions and the error state don't |
 | `app/(tabs)/grubs.tsx`, `market.tsx`, `social.tsx` | "No deals right now", and the signed out screen without its Sign in button until step 5 |
 | `constants/theme.ts`, `constants/settings.ts` | The UTA palette by name; numbers that may change |
 | `components/ui/icon-names.ts` | Every icon by meaning. Android draws them from `assets/fonts` (Rounded, cut down to these icons; how to add one is in its README) |
 | `components/message-screen.tsx`, `components/sign-in-prompt.tsx` | The shared signed out, empty, no match and didn't load layout |
-| `lib/api/`, `lib/coordinates.ts` | The API client, the session and the coordinate type. The address comes from `.env.local` (see `.env.example`) |
+| `lib/api/`, `lib/coordinates.ts`, `lib/campus-coordinates.ts` | The API client, the session, the coordinate type, and the converter between it and the model. The address comes from `.env.local` (see `.env.example`) |
 | `eas.json` | Empty |
 
 File by file: `revamp/01-current-state.md`.
@@ -102,7 +105,7 @@ File by file: `revamp/01-current-state.md`.
 | Step | Read | Progress |
 | --- | --- | --- |
 | 1. Foundation: Expo upgrade, test builds, theme, icons, five tabs, API client | `02` | Expo 58 upgrade and system fonts done Dec 24, 2026, not yet seen on a phone. Theme, icons, five tabs, shared message screen and API client written Dec 24, on `foundation`: checked and bundled, not seen on a phone. Left: test builds, app IDs and name, opening screen and app icon, secure token storage |
-| 2. Map | `03` | Not started |
+| 2. Map | `03` | Model loading, camera and touch controls written Dec 24, on `campus-map`, with a development-only line showing load time, textures and frames. The model is seen on an iPhone. Touch controls, building taps, labels, pointer, search and the building sheet written Dec 24: tested and seen in a browser, not on a phone. 2D view, position and converter written Dec 24: the same. Building taps fixed Dec 24 (the tap limits were too strict for a real finger) and seen working in the Android emulator, not yet on an iPhone. Left: department filter (how the map marks the buildings is undecided), layers and Report buttons (step 4) |
 | 3. Directions | `04` | Not started |
 | 4. MavPulse, events and Grubs | `05`, `06` | Not started |
 | 5. Login and safety | `10` | Not started |
@@ -118,7 +121,7 @@ Each file ends with "Done when" checks. The dates in `revamp/README.md` have sli
 
 **Decided Dec 24, 2026:** Expo 58. System fonts as in the designs: San Francisco on iPhone, Roboto on Android. No Montserrat, and no bundled font on iPhone (Inter in the design pages only stands in for San Francisco).
 
-**First risk to check:** `uta_campus_mobile.glb` needs a meshopt decoder that uses WebAssembly, which React Native may not have. Try it on both phones. If it fails, use `uta_campus_mobile_plain.glb` and say so. If both fail, stop.
+**Model decided Dec 24, 2026: `uta_campus_mobile_plain.glb`**, shipped as `assets/models/uta_campus.glb` (6.4 MB). `uta_campus_mobile.glb` can't work: `expo-gl` reads textures with `stb_image`, which has no WebP, and its meshopt decoder needs WebAssembly. The plain model draws in a desktop browser; and on the developer's iPhone (Dec 24); not yet on Android.
 
 ## Design in short
 
@@ -130,9 +133,9 @@ Each file ends with "Done when" checks. The dates in `revamp/README.md` have sli
 
 ## The model
 
-- Y is up, north is **+Z**, east is **-X**, 1 unit is about 225 m.
+- Y is up, north is **+Z**, east is **-X**, 1 unit is 230.3 m on the ground (heights use 225), turned 0.8° from true north. Always convert with `lib/campus-coordinates.ts`: 25 buildings that weren't used to fit it land within 15 m.
 - `userData.buildings` on the `Buildings` node lists 131 buildings (`name`, `abbr`, `type`, `floors`, `height_m`, `center`, `label_point`, `generic`). 40 are generic: they have no real name, so leave them out of search and of the post location picker.
-- Buildings are merged meshes: find the tapped one from the vertex attribute `_building_id`. Check whether it starts at 0.
+- Buildings are merged meshes: find the tapped one from the vertex attribute `_building_id`. It counts from 0 and matches the table's order (tested).
 - Hide the model's `Labels` node; draw upright labels in the app.
 - The 91 named buildings match Social's `buildingName` list exactly (checked Dec 24, 2026), so send the model's name unchanged.
 

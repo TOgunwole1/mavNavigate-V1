@@ -39,6 +39,8 @@ Things only the developer can decide or supply. Don't build any of these on a gu
 - Final list of prohibited items, categories and conditions. (`12`)
 - Should scooters and bikes use streets and bike lanes off campus? (`04`, `08`)
 - Does UTA restrict riding on any walkways? (`08`)
+- After "Show 2 buildings" on the Filter screen, how does the map mark them, and how is the filter cleared from the map? The designs don't show it. (`03`)
+- The approved location screen says location is also sent with a live condition report. Reports send a place, never a position, so the app leaves that part out. OK? (`03`)
 - Search results show walking times: estimate on the phone, or leave out? (`03`)
 - The app's display name, bundle identifier and Android package. (`02`)
 - What is the oldest phone the app must support? (`14`)
@@ -76,6 +78,7 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 18, 2026 | Spoken directions for driving, riding and walking (FR-33) come after the first build |
 | Dec 18, 2026 | Upgrade Expo from 54 to 55 or later, before building screens |
 | Dec 24, 2026 | Expo version: 58 |
+| Dec 24, 2026 | The app ships `uta_campus_mobile_plain.glb`: `expo-gl` can't read the smaller model's WebP textures |
 | Dec 24, 2026 | Fonts: each phone's system font, as in the designs. Montserrat is removed |
 | Dec 18, 2026 | UTA has given permission for the marketplace and for Blaze |
 | Dec 18, 2026 | Shuttles (MP-18) are in this build |
