@@ -1,30 +1,53 @@
 import { useRouter } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import { Colors } from '@/constants/theme';
 
-/** Opens the building search. It sits above the tab bar on iPhone, and at the top on Android. */
+/**
+ * Opens the building search. It sits above the tab bar on iPhone, and at the top on Android, where it
+ * also holds the layers button.
+ */
 export function SearchBar({ night = false }: { night?: boolean }) {
   const router = useRouter();
   return (
-    <Pressable
-      accessibilityRole="search"
-      accessibilityLabel="Search buildings"
-      onPress={() => router.navigate('/search')}
-      style={({ pressed }) => [styles.bar, night && styles.night, pressed && styles.pressed]}>
-      <Icon name="search" size={22} color={night ? 'surface' : 'text'} />
-      <Text maxFontSizeMultiplier={1.5} style={[styles.text, night && styles.nightText]}>
-        Where to?
-      </Text>
-    </Pressable>
+    <View style={styles.place}>
+      <Pressable
+        accessibilityRole="search"
+        accessibilityLabel="Search buildings"
+        onPress={() => router.navigate('/search')}
+        style={({ pressed }) => [styles.bar, night && styles.night, pressed && styles.pressed]}>
+        <Icon name="search" size={22} color={night ? 'surface' : 'text'} />
+        <Text maxFontSizeMultiplier={1.5} style={[styles.text, night && styles.nightText]}>
+          Where to?
+        </Text>
+      </Pressable>
+      {Platform.OS !== 'ios' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Map layers"
+          onPress={() => router.navigate('/layers')}
+          android_ripple={{ color: night ? Colors.blueOnDark : Colors.soft, borderless: true }}
+          style={styles.layers}>
+          <Icon name="layers" size={24} color={night ? 'surface' : 'text'} />
+        </Pressable>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  place: { justifyContent: 'center', ...(Platform.OS === 'ios' && { flex: 1 }) },
+  layers: {
+    position: 'absolute',
+    right: 8,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bar: {
     minHeight: Platform.select({ android: 60, default: 54 }),
-    marginHorizontal: 15,
     paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',

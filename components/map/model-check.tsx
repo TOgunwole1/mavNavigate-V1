@@ -28,7 +28,7 @@ export function ModelCheck({
   }, [frames]);
 
   return (
-    <Pressable onPress={flipNight} style={[styles.box, { top: insets.top + (Platform.OS === 'android' ? 80 : 8) }]}>
+    <Pressable onPress={flipNight} style={[styles.box, { top: insets.top + (Platform.OS === 'android' ? 138 : 64) }]}>
       <Text style={styles.text}>
         {result
           ? `Loaded in ${(result.ms / 1000).toFixed(1)} s · ${result.buildings} buildings · ${fps} frames/s · tap: day/night`

@@ -20,6 +20,8 @@ Things only the developer can decide or supply. Don't build any of these on a gu
 
 - Listing expiry and Renew (MK-11) are drawn but not in this build. Build or remove? (`12`)
 - Campus area filters (FR-25) are drawn on the Filter screen. Leave out? (`03`) Class schedule import (FR-26, FR-27) is wanted, later: `16`
+- What does the Weather alerts switch on the layers sheet show on the map? An alert has no place on it, and the Right now line already names it. The switch is left out until decided (`05`)
+- Which crossings does a driving route avoid: only confirmed ones, or also reported and likely ones? Until decided, none are sent, and the approved "Driving directions go around it" row is left out (`04`, `05`)
 - Where do people see the events they saved (EV-4)? (`06`)
 - Where will real food deals come from, and who approves them? (`06`)
 - Does V1's weather widget stay, given MavPulse shows weather alerts? (`03`)
@@ -111,6 +113,8 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 24, 2026 | Routes on campus use the same street map as off campus, instead of the 3D campus. The 3D campus stays for browsing |
 | Dec 24, 2026 | The 3D map's new look: the real city around campus, softer colors, window lines, long shadows, buildings 1.3 times as tall, and an opening where they rise. Original building colors; no coloring by type. The approved screens and controls stay |
 | Dec 24, 2026 | Built, for the developer to confirm: the map's night look comes on about 20 minutes after sunset on campus, whatever the phone's theme. The 2D map follows it. Sheets, the street map and other tabs stay light, since no dark design exists for them |
+| Dec 24, 2026 | Built, for the developer to confirm: official closures (University Center) show in the Right now sheet but not in the line on the map, where they would hide weather alerts and "all quiet" for months. "All quiet" shows only when every official feed was reached. One report reads "reported blocked", not "blocked" |
+| Dec 25, 2026 | The map follows version 2 of the browser preview: with the layers button, markers and Report button on it |
 | Dec 24, 2026 | Class schedule import is a requirement, built later, on the phone only (`16`) |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
 | — | Aliases, not real names; personal details only in private chats |

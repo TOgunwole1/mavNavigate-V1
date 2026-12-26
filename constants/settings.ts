@@ -81,6 +81,13 @@ export const Settings = {
       turnMs: 600,
     },
   },
+  /** MavPulse: how often to ask while it's on the screen, and how old an answer may get and still show. */
+  pulse: {
+    conditions: { everyMs: 60_000, freshMs: 180_000 },
+    shuttles: { everyMs: 10_000, freshMs: 60_000 },
+    /** The service's own limits on reports, so that most refusals need no request. */
+    reports: { samePlaceMs: 120_000, windowMs: 600_000, most: 6 },
+  },
   /** The phone's own position: how far it moves before the map hears, and when to stop trying. */
   position: { everyMeters: 5, giveUpMs: 20_000 },
 } as const;
