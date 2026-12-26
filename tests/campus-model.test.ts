@@ -2,17 +2,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
-import { Box3, Mesh, OrthographicCamera, Vector3, type Material, type Object3D } from 'three';
+import { Box3, Mesh, OrthographicCamera, Vector3, type Material, type MeshLambertMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { METERS_PER_UNIT, metersOffCampus, milesText, toCoordinate, toGround } from '../lib/campus-coordinates.ts';
-import { drawFlat, prepareCampus, readBuildings } from '../lib/campus-model.ts';
+import { drawFlat, paintCampus, prepareCampus, readBuildings, setRise } from '../lib/campus-model.ts';
 import { screenAt } from '../lib/map-camera.ts';
 import { createMapCameras } from '../lib/map-cameras.ts';
 import { Settings } from '../constants/settings.ts';
+import { colors } from './solid-colors.ts';
 
-/** Building heights were made at this scale, a little less than the ground's. */
-const HEIGHT_METERS_PER_UNIT = 225;
+/** Buildings are drawn 1.3 times as tall as they are, at a scale a little less than the ground's. */
+const HEIGHT_METERS_PER_UNIT = 225 / 1.3;
 let scene: Object3D;
 
 before(async () => {
@@ -21,7 +22,7 @@ before(async () => {
   const file = readFileSync(new URL('../assets/models/uta_campus.glb', import.meta.url));
   const data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
   scene = (await new GLTFLoader().parseAsync(data as ArrayBuffer, '')).scene;
-  prepareCampus(scene);
+  prepareCampus(scene, colors);
 });
 
 test('the table has 131 buildings, 91 of them named', () => {
@@ -53,8 +54,51 @@ test('_building_id counts from 0 and matches the table', () => {
   }
 });
 
-test("the model's own labels are hidden", () => {
-  assert.equal(scene.getObjectByName('Labels')!.visible, false);
+test('the city keeps off the campus, and every part gets its own look', () => {
+  const buildings = readBuildings(scene);
+  const box = new Box3();
+  scene.getObjectByName('City_Buildings')!.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    const { position } = object.geometry.attributes;
+    const { index } = object.geometry;
+    const at = new Vector3();
+    for (let i = 0; i < index.count; i += 3) {
+      at.fromBufferAttribute(position, index.getX(i)).applyMatrix4(object.matrixWorld);
+      box.expandByPoint(at);
+      for (const { name, center } of buildings)
+        assert.ok(Math.hypot(at.x - center[0], at.z - center[2]) > 0.01, name);
+    }
+  });
+  assert.ok(box.max.x > 11 && box.min.x < -6, 'the city reaches past campus');
+  scene.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    assert.notEqual((object.material as Material).type, 'MeshStandardMaterial', object.name);
+  });
+});
+
+test('night changes the colors and lights the windows, and day puts them back', () => {
+  const wall = () => (scene.getObjectByName('Buildings_Walls_fac_brick_tan') as Mesh).material as MeshLambertMaterial;
+  const day = wall().color.getHex();
+  const lamps = { bright: 'yellow', dim: 'orange', strength: 0.85 };
+  paintCampus(scene, { ...colors, walls: { ...colors.walls, tan: 'navy' }, lamps });
+  assert.notEqual(wall().color.getHex(), day);
+  const { data } = wall().emissiveMap!.image as { data: Uint8Array };
+  const lit = data.filter((value, i) => i % 4 === 0 && value > 0).length;
+  assert.ok(lit > 1000 && lit < 256 * 256 * 0.2, `${lit} lit points`);
+  paintCampus(scene, colors);
+  assert.equal(wall().color.getHex(), day);
+  assert.equal(wall().emissiveMap, null);
+});
+
+test('buildings rise from the ground, and cast shadows once they are up', () => {
+  const top = () => new Box3().setFromObject(scene.getObjectByName('Buildings')!).max.y;
+  const full = top();
+  setRise(scene, 0.5);
+  assert.ok(Math.abs(top() - full / 2) < 1e-6);
+  assert.equal(scene.getObjectByName('Solid_Shadows')!.visible, false);
+  setRise(scene, 1);
+  assert.ok(Math.abs(top() - full) < 1e-6);
+  assert.equal(scene.getObjectByName('Solid_Shadows')!.visible, true);
 });
 
 /** The center of each building's roofs, by area. */
@@ -120,15 +164,16 @@ test('the 2D style hides trees and paints everything, and 3D gets its own look b
     return all;
   };
   const before = looks();
-  const colors = { ground: { Water: 'blue' }, buildings: 'tan', shadows: 'gray' };
-  drawFlat(scene, colors);
-  drawFlat(scene, colors);
+  const flat = { ground: { Water: 'blue' }, city: 'white', buildings: 'tan', shadows: 'gray' };
+  drawFlat(scene, flat);
+  drawFlat(scene, flat);
   assert.equal(scene.getObjectByName('Trees')!.visible, false);
   for (const [id, material] of looks()) assert.notEqual(material, before.get(id));
   assert.equal(scene.children.filter((child) => child.name === 'Flat_Shadows').length, 1);
-  prepareCampus(scene);
+  prepareCampus(scene, colors);
   assert.equal(scene.getObjectByName('Trees')!.visible, true);
   assert.equal(scene.getObjectByName('Flat_Shadows')!.visible, false);
+  assert.equal(scene.getObjectByName('Solid_Shadows')!.visible, true);
   assert.deepEqual(looks(), before);
 });
 

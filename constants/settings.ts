@@ -10,7 +10,11 @@ export const Settings = {
   map: {
     fov: 40,
     /** Where the map opens: near the Central Library, facing north. */
-    open: { x: 0.2, z: 0, distance: 3.4, heading: 0, tilt: 0.7 },
+    open: { x: 0.18, z: 0.05, distance: 3.75, heading: 0, tilt: 0.84 },
+    /** The first time the map shows, it comes down from here while the buildings rise. */
+    opening: { distance: 7.5, tilt: 0.35, seconds: 2.4, riseFrom: 0.12, riseTo: 0.72 },
+    /** The city fades out from `near` times the camera's distance until `far` units past that distance. */
+    haze: { near: 1.15, far: 4.6 },
     limits: {
       minDistance: 0.5,
       maxDistance: 9,
@@ -38,7 +42,7 @@ export const Settings = {
     },
     /** How far around a tap to look for a small building, in points. */
     fingerRadius: 14,
-    labels: { most: 14, gap: 12, chooseEveryMs: 200 },
+    labels: { most: 10, gap: 12, chooseEveryMs: 200 },
     /** Where a chosen building goes: across and down the screen, clear of its sheet. */
     focus: { across: 0.5, down: 0.36, closest: 2.4, seconds: 0.6 },
     /** The most a place may land from where it really is, in meters. The tests hold it to this. */

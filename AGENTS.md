@@ -40,7 +40,7 @@ You're helping one developer build the **phone app** of **MavNavigate**, a campu
 7. **If one service is down, everything else keeps working.** Every remote screen needs loading, empty, error-with-retry and offline states.
 8. **Missing is not "nothing".** A null feed means it couldn't be reached. Never show "all quiet" without a fresh answer.
 9. **Never quietly route someone up stairs** when they asked for step-free.
-10. **Show "© OpenStreetMap contributors"** wherever a route or street map is shown.
+10. **Show "© OpenStreetMap contributors"** wherever a route, a street map or the 3D campus is shown: the city around campus is their data.
 11. **Follow the approved screens.** Don't invent screens, colors or wording. The names, posts, prices and times drawn on them are made up.
 12. **The M logo is the app's mark, never the UTA logo.** Blaze is allowed.
 
@@ -85,6 +85,7 @@ Expo 58, React Native 0.88, React 19.3, expo-router 58 (typed routes), TypeScrip
 | `app/directions.tsx`, `app/start.tsx`, `components/route/`, `lib/trip.ts`, `lib/routes.ts`, `hooks/useGuidance.ts` | Directions. `lib/trip.ts` holds the one trip that the map and the sheets share; closing the sheet drops it unless Start was pressed. `lib/routes.ts` reads the reply and works out progress, and is tested with a real reply |
 | `components/map/street-map.tsx` | The street map for routes: Apple's on iPhone, Google's on Android. The line on it is ours, from Routes. **Before an Android build:** it needs a Google Maps key, and Google's terms forbid its map "with or near a non-Google map" in one app, which may cover our 3D campus. Settle that first, or use MapLibre on Android |
 | `components/map/route-line.tsx`, `lib/route-ribbon.ts` | The line on the 3D campus, used only when `Settings.route.streetsOnCampus` is false |
+| `scripts/campus-scene.mjs`, `lib/campus-model.ts` | The script makes `assets/models/uta_campus.glb` from the handoff's plain model and OpenStreetMap data: the city around campus, roof edges and darker wall feet, with no photos. Then run `building-table.mjs`. **Never load or suspend inside the canvas** (`LoadCampus` sits beside it): on phones it crashes the app with "nested a 'NavigationContainer'", and never in a browser. `prepareCampus` gives every part its material, `setRise` plays the opening, and `SolidMapColors` has the colors |
 | `components/search-field.tsx` | The building search box. It never writes its text back while someone types: that doubled letters on Android |
 | `constants/theme.ts`, `constants/settings.ts` | The UTA palette by name; numbers that may change |
 | `components/ui/icon-names.ts` | Every icon by meaning. Android draws them from `assets/fonts` (Rounded, cut down to these icons; how to add one is in its README) |
@@ -109,7 +110,7 @@ File by file: `revamp/01-current-state.md`.
 | Step | Read | Progress |
 | --- | --- | --- |
 | 1. Foundation: Expo upgrade, test builds, theme, icons, five tabs, API client | `02` | Expo 58 upgrade and system fonts done Dec 24, 2026, not yet seen on a phone. Theme, icons, five tabs, shared message screen and API client written Dec 24, on `foundation`: checked and bundled, not seen on a phone. Left: test builds, app IDs and name, opening screen and app icon, secure token storage |
-| 2. Map | `03` | Model loading, camera and touch controls written Dec 24, on `campus-map`, with a development-only line showing load time, textures and frames. The model is seen on an iPhone. Touch controls, building taps, labels, pointer, search and the building sheet written Dec 24: tested and seen in a browser, not on a phone. 2D view, position and converter written Dec 24: the same. Building taps fixed Dec 24 (the tap limits were too strict for a real finger) and seen working in the Android emulator, not yet on an iPhone. Left: department filter (how the map marks the buildings is undecided), layers and Report buttons (step 4) |
+| 2. Map | `03` | Model loading, camera and touch controls written Dec 24, on `campus-map`, with a development-only line showing load time, textures and frames. The model is seen on an iPhone. Touch controls, building taps, labels, pointer, search and the building sheet written Dec 24: tested and seen in a browser, not on a phone. 2D view, position and converter written Dec 24: the same. Building taps fixed Dec 24 (the tap limits were too strict for a real finger) and seen working in the Android emulator, not yet on an iPhone. New look written Dec 24, on `campus-look`: the city around campus, new colors, shadows and an opening. Seen working in a browser and the Android emulator, not on an iPhone; its speed on a real phone is unknown. Night look written Dec 24 and seen in the Android emulator: it follows the sun over campus (`lib/daylight.ts`, `hooks/useNight.ts`), and in development a tap on the white line switches it. The layers sheet and My schedule (`16`, later) aren't built. Left: department filter (how the map marks the buildings is undecided), layers and Report buttons (step 4) |
 | 3. Directions | `04` | Written Dec 24, on `directions`: choosing a start, walk, ride or drive, step-free, the line, the turn banner, rerouting, and Directions from an event. Seen working in the Android emulator with the live service, not on a real phone or an iPhone. Routes show on a street map (`react-native-maps`), on campus too since Dec 24 (the developer's choice; `Settings.route.streetsOnCampus`). The off-campus map was seen in the Android emulator Dec 24, not on an iPhone. Left: parking lots, permits and bike racks (Routes needs `park`), the written step list, blocked crossings (step 4) |
 | 4. MavPulse, events and Grubs | `05`, `06` | Not started |
 | 5. Login and safety | `10` | Not started |
@@ -125,7 +126,7 @@ Each file ends with "Done when" checks. The dates in `revamp/README.md` have sli
 
 **Decided Dec 24, 2026:** Expo 58. System fonts as in the designs: San Francisco on iPhone, Roboto on Android. No Montserrat, and no bundled font on iPhone (Inter in the design pages only stands in for San Francisco).
 
-**Model decided Dec 24, 2026: `uta_campus_mobile_plain.glb`**, shipped as `assets/models/uta_campus.glb` (6.4 MB). `uta_campus_mobile.glb` can't work: `expo-gl` reads textures with `stb_image`, which has no WebP, and its meshopt decoder needs WebAssembly. The plain model draws in a desktop browser; and on the developer's iPhone (Dec 24); not yet on Android.
+**Model decided Dec 24, 2026: `uta_campus_mobile_plain.glb`**, the source of `assets/models/uta_campus.glb` (5.7 MB). `uta_campus_mobile.glb` can't work: `expo-gl` reads textures with `stb_image`, which has no WebP, and its meshopt decoder needs WebAssembly. The plain model draws in a desktop browser; and on the developer's iPhone (Dec 24); not yet on Android.
 
 ## Design in short
 
@@ -137,10 +138,10 @@ Each file ends with "Done when" checks. The dates in `revamp/README.md` have sli
 
 ## The model
 
-- Y is up, north is **+Z**, east is **-X**, 1 unit is 230.3 m on the ground (heights use 225), turned 0.8° from true north. Always convert with `lib/campus-coordinates.ts`: 25 buildings that weren't used to fit it land within 15 m.
+- Y is up, north is **+Z**, east is **-X**, 1 unit is 230.3 m on the ground (heights use 225, then the scene script makes buildings 1.3 times as tall), turned 0.8° from true north. Always convert with `lib/campus-coordinates.ts`: 25 buildings that weren't used to fit it land within 15 m.
 - `userData.buildings` on the `Buildings` node lists 131 buildings (`name`, `abbr`, `type`, `floors`, `height_m`, `center`, `label_point`, `generic`). 40 are generic: they have no real name, so leave them out of search and of the post location picker.
 - Buildings are merged meshes: find the tapped one from the vertex attribute `_building_id`. It counts from 0 and matches the table's order (tested).
-- Hide the model's `Labels` node; draw upright labels in the app.
+- The scene script leaves out the model's `Labels` node; the app draws upright labels.
 - The 91 named buildings match Social's `buildingName` list exactly (checked Dec 24, 2026), so send the model's name unchanged.
 
 ## The API
