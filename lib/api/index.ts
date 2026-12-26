@@ -1,16 +1,15 @@
 import { Settings } from '@/constants/settings';
 import { createClient } from './client.ts';
-import { createSession, memoryTokenStore, type TokenResponse } from './session.ts';
+import { secureTokenStore } from './secure-tokens.ts';
+import { createSession, type TokenResponse } from './session.ts';
 
 export { ApiError } from './errors.ts';
 export type { RequestOptions } from './client.ts';
+export type { TokenResponse } from './session.ts';
 
-/**
- * The student's session. Sign-in isn't built yet, so nothing starts one.
- * TODO(step 5): keep the tokens in expo-secure-store.
- */
+/** The student's session. `lib/account.ts` starts and ends it. */
 export const session = createSession({
-  store: memoryTokenStore(),
+  store: secureTokenStore,
   refreshEarlyMs: Settings.refreshEarlyMs,
   refresh: (refreshToken) =>
     api<TokenResponse>('/mavnav/account/session/refresh', {

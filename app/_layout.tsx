@@ -136,6 +136,11 @@ export default function RootLayout() {
                 : { headerShown: false, presentation: 'transparentModal', animation: 'fade' }
             }
           />
+          <Stack.Screen
+            name="sign-in"
+            options={{ headerShown: false, presentation: ios ? 'fullScreenModal' : 'modal' }}
+          />
+          <Stack.Screen name="account" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={fullSheet} />
           <Stack.Screen name="start" options={fullSheet} />
         </Stack>
