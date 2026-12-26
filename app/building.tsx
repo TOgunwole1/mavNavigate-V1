@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ModeButtons } from '@/components/route/mode-buttons';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
 import { Colors } from '@/constants/theme';
 import { BUILDINGS } from '@/lib/buildings';
 import { useSelection } from '@/lib/map-selection';
+import { planTrip } from '@/lib/trip';
 
 const TYPES: Record<string, string> = {
   academic: 'Academic building',
@@ -59,6 +61,13 @@ export default function BuildingScreen() {
         </View>
         <RoundButton icon="close" label="Close" plain={!ios} onPress={() => router.back()} />
       </View>
+      <ModeButtons
+        selected="walk"
+        onPress={(mode) => {
+          planTrip(building.id, mode);
+          router.replace('/directions');
+        }}
+      />
       {building.name === UNDER_CONSTRUCTION && (
         <View style={styles.notice}>
           <View style={styles.noticeIcon}>

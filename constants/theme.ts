@@ -32,6 +32,7 @@ export const Colors = {
   event: '#6B3077',
   /** Text on pale red. */
   dangerText: '#672146',
+  dangerSoft: '#F9D3DC',
 
   /** Around the student's position. */
   positionHalo: 'rgba(0, 100, 177, 0.18)',

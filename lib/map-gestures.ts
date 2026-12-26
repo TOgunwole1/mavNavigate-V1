@@ -220,6 +220,14 @@ export function createMapGestures(start: MapView, limits: Limits, settings: Gest
       else set(to);
     },
 
+    /** Moves to a view, keeping the way the map is turned. */
+    flyToView(next: MapView, seconds: number) {
+      stop();
+      const to = limitView({ ...next, heading: view.heading, tilt: view.tilt }, limits);
+      if (seconds > 0) flight = { from: view, to, progress: 0, seconds };
+      else set(to);
+    },
+
     /** Switches between 2D and 3D around `keep` when it's on the screen, or else the middle. */
     setFlat(flat: boolean, keep?: { x: number; y: number; z: number }) {
       if (flat === Boolean(view.flat)) return;

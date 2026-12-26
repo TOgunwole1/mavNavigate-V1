@@ -69,6 +69,7 @@ The lot and rack lists, the street map, and ending at a lot are **not built yet*
 
 **Trips from off campus are in this build** (decided Dec 18, 2026).
 
+- **Changed Dec 24, 2026:** the developer chose to try `react-native-maps`, which works in Expo Go. The next three points describe the earlier plan, MapLibre.
 - The 3D model has no streets outside campus. Draw those routes on a street map with `@maplibre/maplibre-react-native` and OpenStreetMap vector tiles for Dallas-Fort Worth, styled in the app's colors.
 - It needs a development build, not Expo Go. **Check that its version matches the app's Expo and React Native versions first**, especially if Expo is upgraded.
 - The route service doesn't provide map tiles. Where the tiles come from (a tile host, or self-hosted on the developer's server) is undecided; ask the developer. Tile requests must not carry the user's position beyond what the map view needs.

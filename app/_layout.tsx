@@ -30,6 +30,19 @@ const ios = Platform.OS === 'ios';
 const glass = ios && Number.parseInt(String(Platform.Version), 10) >= 26;
 const sheetStyle = { backgroundColor: glass ? 'transparent' : Colors.screen };
 
+/** A tall sheet on iPhone, a whole screen on Android. */
+const fullSheet = {
+  headerShown: false,
+  ...(ios
+    ? {
+        presentation: 'formSheet' as const,
+        sheetAllowedDetents: [1],
+        sheetGrabberVisible: true,
+        contentStyle: sheetStyle,
+      }
+    : { presentation: 'modal' as const }),
+};
+
 const navigationTheme = {
   ...DefaultTheme,
   colors: {
@@ -73,6 +86,18 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="directions"
+            options={{
+              headerShown: false,
+              presentation: 'formSheet',
+              sheetAllowedDetents: 'fitToContents',
+              sheetGrabberVisible: true,
+              // The map behind shows the route, and its start and end can be changed there.
+              sheetLargestUndimmedDetentIndex: 'last',
+              contentStyle: sheetStyle,
+            }}
+          />
+          <Stack.Screen
             name="location"
             options={{
               headerShown: false,
@@ -82,18 +107,8 @@ export default function RootLayout() {
               contentStyle: sheetStyle,
             }}
           />
-          <Stack.Screen
-            name="search"
-            options={{
-              headerShown: false,
-              ...(ios && {
-                presentation: 'formSheet' as const,
-                sheetAllowedDetents: [1],
-                sheetGrabberVisible: true,
-                contentStyle: sheetStyle,
-              }),
-            }}
-          />
+          <Stack.Screen name="search" options={fullSheet} />
+          <Stack.Screen name="start" options={fullSheet} />
         </Stack>
         <StatusBar style="dark" />
       </ThemeProvider>
