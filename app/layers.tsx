@@ -4,11 +4,12 @@ import { StyleSheet, Switch, View } from 'react-native';
 import { Row, Rows, Sheet } from '@/components/pulse/sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Colors } from '@/constants/theme';
+import { useColors } from '@/hooks/useColors';
 import { useLayers } from '@/hooks/useLayers';
 
 /** Chooses what the map shows. */
 export default function LayersScreen() {
+  const colors = useColors();
   const router = useRouter();
   const { layers, change } = useLayers();
   const toggle = (key: keyof typeof layers, label: string) => (
@@ -16,8 +17,8 @@ export default function LayersScreen() {
       accessibilityLabel={label}
       value={layers[key]}
       onValueChange={(on) => void change({ [key]: on })}
-      trackColor={{ true: Colors.blue, false: Colors.disabled }}
-      thumbColor={Colors.white}
+      trackColor={{ true: colors.blue, false: colors.disabled }}
+      thumbColor={colors.white}
     />
   );
   return (
@@ -25,10 +26,10 @@ export default function LayersScreen() {
       <Rows>
         <Row
           first
-          icon={{ name: 'closedPath', circle: 'orange', on: 'text' }}
+          icon={{ name: 'closedPath', circle: 'orange', on: 'onBright' }}
           title="Closures"
           lines={['Always on']}
-          end={<Icon name="clear" size={26} color="clear" filled />}
+          end={<Icon name="clear" size={26} color="clearText" filled />}
         />
         <Row
           icon={{ name: 'car', circle: 'blue' }}

@@ -1,14 +1,14 @@
 import { getForegroundPermissionsAsync } from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModeButtons } from '@/components/route/mode-buttons';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
-import { Colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import { toCoordinate } from '@/lib/campus-coordinates';
 import { showMyPosition, useMyPosition } from '@/lib/my-position';
 import { clockText, distanceText, minutesText, outsideMapUrl, type TravelMode } from '@/lib/routes';
@@ -28,6 +28,7 @@ const MODES: TravelMode[] = ['walk', 'ride', 'drive'];
 
 /** The sheet under the map: how to travel, how long it takes, and Start. */
 export default function DirectionsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const trip = useTrip();
@@ -99,13 +100,15 @@ type ContentProps = {
 };
 
 function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: ContentProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const answer = answerFor(trip);
 
   if (answer?.status === 'failed' && answer.reason === 'stairs') {
     return (
       <>
         <View style={styles.circle}>
-          <Icon name="stepFree" size={32} color="text" />
+          <Icon name="stepFree" size={32} color="onBright" />
         </View>
         <Heading
           title="No step-free route found"
@@ -179,7 +182,7 @@ function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: Con
       ) : (
         <View style={styles.summary}>
           {trip.from || finding ? (
-            <ActivityIndicator accessibilityLabel="Loading" color={Colors.blue} />
+            <ActivityIndicator accessibilityLabel="Loading" color={colors.blue} />
           ) : (
             <Text style={styles.facts}>
               {failed ? 'Your location didn’t load' : 'Choose a start building'}
@@ -201,8 +204,8 @@ function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: Con
           accessibilityLabel="Step-free route"
           value={trip.stepFree}
           onValueChange={(on) => changeTrip({ stepFree: on })}
-          trackColor={{ true: Colors.blue, false: Colors.disabled }}
-          thumbColor={Colors.white}
+          trackColor={{ true: colors.blue, false: colors.disabled }}
+          thumbColor={colors.white}
         />
       </View>
       {ready ? (
@@ -216,6 +219,7 @@ function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: Con
 }
 
 function Heading({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.top}>
       <View style={styles.words}>
@@ -230,6 +234,7 @@ function Heading({ title, body, children }: { title: string; body: string; child
 }
 
 function Warning({ icon, text }: { icon: 'closedPath' | 'crossing'; text: string }) {
+  const styles = useStyles();
   return (
     <View accessible accessibilityRole="alert" style={styles.warning}>
       <Icon name={icon} size={24} color="dangerText" />
@@ -238,7 +243,7 @@ function Warning({ icon, text }: { icon: 'closedPath' | 'crossing'; text: string
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   sheet: { paddingTop: 28, paddingHorizontal: 16, gap: 8 },
   circle: {
     width: 56,
@@ -247,7 +252,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.orange,
+    backgroundColor: colors.orange,
   },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginLeft: 4, marginBottom: 6 },
   words: { flex: 1 },
@@ -255,9 +260,9 @@ const styles = StyleSheet.create({
     fontSize: ios ? 26 : 28,
     lineHeight: ios ? 30 : 34,
     fontWeight: ios ? '700' : '600',
-    color: Colors.text,
+    color: colors.text,
   },
-  body: { marginTop: 4, fontSize: 15, lineHeight: 21, color: Colors.textSecondary },
+  body: { marginTop: 4, fontSize: 15, lineHeight: 21, color: colors.textSecondary },
   summary: {
     minHeight: 36,
     marginTop: 8,
@@ -267,8 +272,8 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     columnGap: 10,
   },
-  minutes: { fontSize: 30, fontWeight: ios ? '700' : '600', color: Colors.text },
-  facts: { fontSize: 16, color: Colors.textSecondary },
+  minutes: { fontSize: 30, fontWeight: ios ? '700' : '600', color: colors.text },
+  facts: { fontSize: 16, color: colors.textSecondary },
   option: {
     minHeight: 64,
     marginBottom: 4,
@@ -278,10 +283,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderRadius: 22,
-    backgroundColor: ios ? Colors.white : Colors.surface,
+    backgroundColor: colors.card,
   },
-  optionTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
-  optionText: { fontSize: 14, color: Colors.textSecondary },
+  optionTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  optionText: { fontSize: 14, color: colors.textSecondary },
   warning: {
     paddingVertical: 13,
     paddingHorizontal: 16,
@@ -289,8 +294,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     borderRadius: 22,
-    backgroundColor: Colors.dangerSoft,
+    backgroundColor: colors.dangerSoft,
   },
-  warningText: { flex: 1, fontSize: 16, color: Colors.dangerText },
-  credit: { marginTop: 2, fontSize: 12, color: Colors.textSecondary, textAlign: 'center' },
-});
+  warningText: { flex: 1, fontSize: 16, color: colors.dangerText },
+  credit: { marginTop: 2, fontSize: 12, color: colors.textSecondary, textAlign: 'center' },
+}));

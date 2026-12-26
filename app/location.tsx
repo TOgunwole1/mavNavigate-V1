@@ -5,16 +5,17 @@ import {
 } from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Colors } from '@/constants/theme';
+import { makeStyles } from '@/hooks/useColors';
 import { showMyPosition } from '@/lib/my-position';
 
 /** Says why the app wants the phone's location, before the phone itself asks. */
 export default function LocationScreen() {
+  const styles = useStyles();
   const router = useRouter();
   /** Set when a route needs a start, which can also be a building. */
   const { route } = useLocalSearchParams<{ route?: string }>();
@@ -91,7 +92,7 @@ export default function LocationScreen() {
 
 const ios = Platform.OS === 'ios';
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   sheet: { paddingTop: 28, paddingHorizontal: 16, gap: 8 },
   circle: {
     width: 60,
@@ -100,18 +101,18 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.blue,
+    backgroundColor: colors.blue,
   },
   words: { marginTop: 6, marginHorizontal: 4 },
-  heading: { fontSize: ios ? 26 : 28, fontWeight: ios ? '700' : '600', color: Colors.text },
-  body: { marginTop: 4, fontSize: 15, lineHeight: 21, color: Colors.textSecondary },
+  heading: { fontSize: ios ? 26 : 28, fontWeight: ios ? '700' : '600', color: colors.text },
+  body: { marginTop: 4, fontSize: 15, lineHeight: 21, color: colors.textSecondary },
   promise: {
     marginTop: 6,
     marginBottom: 10,
     paddingVertical: 13,
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: ios ? Colors.white : Colors.surface,
+    backgroundColor: colors.card,
   },
-  promiseText: { fontSize: 15, lineHeight: 21, color: Colors.text },
-});
+  promiseText: { fontSize: 15, lineHeight: 21, color: colors.text },
+}));

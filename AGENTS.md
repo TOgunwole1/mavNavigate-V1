@@ -91,6 +91,7 @@ Expo 58, React Native 0.88, React 19.3, expo-router 58 (typed routes), TypeScrip
 | `app/layers.tsx`, `hooks/useLayers.ts`, `components/map/map-marker.tsx` | The layers sheet, and the markers for closures, study spots and parking lots. A marker that would cover a more important one waits until the map is closer |
 | `components/search-field.tsx` | The building search box. It never writes its text back while someone types: that doubled letters on Android |
 | `constants/theme.ts`, `constants/settings.ts` | The UTA palette by name; numbers that may change |
+| `hooks/useColors.tsx`, `isSheet` in `hooks/useNight.ts` | Day and night colors for sheets. Anything drawn on a sheet uses `useColors` or `makeStyles`, never `Colors`, and a new sheet's route goes in `SHEETS`. **On iPhone, a `formSheet` with a list needs `collapsable={false}` on its outer view**, or the list is stretched over the title. A full-height sheet with a list is a `modal` instead |
 | `components/ui/icon-names.ts` | Every icon by meaning. Android draws them from `assets/fonts` (Rounded, cut down to these icons; how to add one is in its README) |
 | `components/message-screen.tsx`, `components/sign-in-prompt.tsx` | The shared signed out, empty, no match and didn't load layout |
 | `lib/api/`, `lib/coordinates.ts`, `lib/campus-coordinates.ts` | The API client, the session, the coordinate type, and the converter between it and the model. The address comes from `.env.local` (see `.env.example`) |
@@ -133,7 +134,7 @@ Each file ends with "Done when" checks. The dates in `revamp/README.md` have sli
 
 ## Design in short
 
-- **Native on each phone:** Liquid Glass through `expo-glass-effect` on iOS 26, with a solid fallback; Material 3 on Android, dynamic color off. Copy the design pages' sizes and wording, not their HTML.
+- **Native on each phone:** Liquid Glass through `expo-glass-effect` on iOS 26, with a solid fallback, but **sheets are solid** (the developer's choice, Dec 25, 2026): light by day, navy with the night map; Material 3 on Android, dynamic color off. Copy the design pages' sizes and wording, not their HTML.
 - **Tabs, always all five:** Map, On Campus, Grubs, Market, Social. MavPulse has no tab: it's the "Right now" line and sheet on the map.
 - **Main colors:** UTA Blue `#0064B1` (buttons, selected tab, routes); orange `#F58025` (Report, closed paths) with `#061F33` on top, never white and **never for text**; headings `#003865`; text `#061F33`. The full palette and icon table are in `revamp/02-app-foundation.md`.
 - **Icons:** SF Symbols on iPhone, Material Symbols Rounded on Android. No Ionicons.

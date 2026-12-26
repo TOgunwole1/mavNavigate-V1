@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BuildingRow } from '@/components/building-row';
 import { Message } from '@/components/message-screen';
 import { SearchField, type SearchFieldHandle } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
+import { Grabber } from '@/components/ui/grabber';
 import { RoundButton } from '@/components/ui/round-button';
-import { Colors } from '@/constants/theme';
+import { makeStyles } from '@/hooks/useColors';
 import { searchBuildings } from '@/lib/buildings';
 import type { Building } from '@/lib/campus-model';
 import { selectBuilding } from '@/lib/map-selection';
@@ -18,6 +19,7 @@ const ios = Platform.OS === 'ios';
 
 /** Finds a building by name or short name. Works with no connection. */
 export default function SearchScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const field = useRef<SearchFieldHandle>(null);
@@ -37,6 +39,7 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: ios ? 24 : insets.top + 8 }]}>
+      <Grabber />
       <View style={styles.top}>
         {!ios && <RoundButton icon="back" label="Back" plain onPress={() => router.back()} />}
         <View style={styles.field}>
@@ -83,9 +86,9 @@ export default function SearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, paddingHorizontal: 16 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   field: { flex: 1 },
-  count: { padding: 14, paddingLeft: 4, fontSize: 15, fontWeight: '600', color: Colors.textSecondary },
-});
+  count: { padding: 14, paddingLeft: 4, fontSize: 15, fontWeight: '600', color: colors.textSecondary },
+}));

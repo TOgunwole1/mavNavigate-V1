@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModeButtons } from '@/components/route/mode-buttons';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
-import { Colors } from '@/constants/theme';
+import { makeStyles } from '@/hooks/useColors';
 import { BUILDINGS } from '@/lib/buildings';
 import { useSelection } from '@/lib/map-selection';
 import { planTrip } from '@/lib/trip';
@@ -33,6 +33,7 @@ const ios = Platform.OS === 'ios';
 
 /** The sheet for the building chosen on the map or in search. */
 export default function BuildingScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const selection = useSelection();
@@ -71,7 +72,7 @@ export default function BuildingScreen() {
       {building.name === UNDER_CONSTRUCTION && (
         <View style={styles.notice}>
           <View style={styles.noticeIcon}>
-            <Icon name="closedPath" size={22} color="text" />
+            <Icon name="closedPath" size={22} color="onBright" />
           </View>
           <View style={styles.names}>
             <Text style={styles.noticeTitle}>Under construction</Text>
@@ -89,23 +90,23 @@ export default function BuildingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   sheet: { paddingTop: 28, paddingHorizontal: 20, gap: 16 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   names: { flex: 1 },
   name: {
     fontSize: Platform.select({ android: 30, default: 26 }),
     fontWeight: Platform.select({ android: '600', default: '700' }),
-    color: Colors.text,
+    color: colors.text,
   },
-  facts: { marginTop: 4, fontSize: 15, color: Colors.textSecondary },
+  facts: { marginTop: 4, fontSize: 15, color: colors.textSecondary },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 14,
     borderRadius: 22,
-    backgroundColor: ios ? Colors.white : Colors.surface,
+    backgroundColor: colors.card,
   },
   noticeIcon: {
     width: 40,
@@ -113,16 +114,16 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.orange,
+    backgroundColor: colors.orange,
   },
-  noticeTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
-  noticeText: { fontSize: 14, color: Colors.textSecondary },
+  noticeTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  noticeText: { fontSize: 14, color: colors.textSecondary },
   box: {
     alignItems: 'center',
     paddingVertical: 12,
     borderRadius: 22,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.card,
   },
-  boxLabel: { fontSize: 12, fontWeight: '600', color: Colors.textSecondary },
-  boxValue: { marginTop: 2, fontSize: 17, fontWeight: '700', color: Colors.text },
-});
+  boxLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  boxValue: { marginTop: 2, fontSize: 17, fontWeight: '700', color: colors.text },
+}));
