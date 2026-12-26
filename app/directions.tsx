@@ -4,14 +4,14 @@ import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Platform, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ModeButtons } from '@/components/route/mode-buttons';
+import { MODES } from '@/components/route/mode-buttons';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
 import { makeStyles, useColors } from '@/hooks/useColors';
 import { toCoordinate } from '@/lib/campus-coordinates';
 import { showMyPosition, useMyPosition } from '@/lib/my-position';
-import { clockText, distanceText, minutesText, outsideMapUrl, type TravelMode } from '@/lib/routes';
+import { clockText, distanceText, minutesText, outsideMapUrl } from '@/lib/routes';
 import {
   answerFor,
   changeTrip,
@@ -24,9 +24,8 @@ import {
 } from '@/lib/trip';
 
 const ios = Platform.OS === 'ios';
-const MODES: TravelMode[] = ['walk', 'ride', 'drive'];
 
-/** The sheet under the map: how to travel, how long it takes, and Start. */
+/** The sheet under the map: how long the picked way of travel takes, and Start. Back changes the way. */
 export default function DirectionsScreen() {
   const styles = useStyles();
   const router = useRouter();
@@ -160,36 +159,34 @@ function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: Con
     );
   }
 
-  const times = Object.fromEntries(
-    MODES.flatMap((mode) => {
-      const known = answerFor(trip, mode);
-      return known?.status === 'ready' ? [[mode, minutesText(known.route.minutes)]] : [];
-    })
-  );
   const ready = answer?.status === 'ready' ? answer : null;
+  const { label, icon } = MODES[trip.mode];
 
   return (
     <>
-      <ModeButtons selected={trip.mode} times={times} onPress={(mode) => changeTrip({ mode })} />
-      {ready ? (
-        <View accessible accessibilityLiveRegion="polite" style={styles.summary}>
-          <Text style={styles.minutes}>{minutesText(ready.route.minutes)}</Text>
-          <Text style={styles.facts}>
-            {distanceText(ready.route.meters)} · arrive{' '}
-            {clockText(ready.askedAt + ready.route.minutes * 60_000)}
-          </Text>
+      <View accessible accessibilityLiveRegion="polite" style={styles.summary}>
+        <View style={styles.mode}>
+          <Icon name={icon} size={26} color="white" filled />
         </View>
-      ) : (
-        <View style={styles.summary}>
-          {trip.from || finding ? (
-            <ActivityIndicator accessibilityLabel="Loading" color={colors.blue} />
-          ) : (
-            <Text style={styles.facts}>
-              {failed ? 'Your location didn’t load' : 'Choose a start building'}
+        {ready ? (
+          <View style={styles.words}>
+            <Text style={styles.minutes}>
+              {minutesText(ready.route.minutes)}{' '}
+              <Text style={styles.facts}>{label.toLowerCase()}</Text>
             </Text>
-          )}
-        </View>
-      )}
+            <Text style={styles.facts}>
+              {distanceText(ready.route.meters)} · arrive{' '}
+              {clockText(ready.askedAt + ready.route.minutes * 60_000)}
+            </Text>
+          </View>
+        ) : trip.from || finding ? (
+          <ActivityIndicator accessibilityLabel={`Loading the ${label.toLowerCase()} route`} color={colors.blue} />
+        ) : (
+          <Text style={[styles.words, styles.facts]}>
+            {failed ? 'Your location didn’t load' : 'Choose a start building'}
+          </Text>
+        )}
+      </View>
       {ready?.route.stairs && <Warning icon="closedPath" text="This route has stairs." />}
       {ready?.route.blockedCrossing && (
         <Warning icon="crossing" text="This route uses a blocked crossing." />
@@ -264,16 +261,23 @@ const useStyles = makeStyles((colors) => ({
   },
   body: { marginTop: 4, fontSize: 15, lineHeight: 21, color: colors.textSecondary },
   summary: {
-    minHeight: 36,
-    marginTop: 8,
+    minHeight: 60,
+    marginBottom: 6,
     marginHorizontal: 4,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    columnGap: 10,
+    alignItems: 'center',
+    gap: 12,
+  },
+  mode: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.blue,
   },
   minutes: { fontSize: 30, fontWeight: ios ? '700' : '600', color: colors.text },
-  facts: { fontSize: 16, color: colors.textSecondary },
+  facts: { fontSize: 16, fontWeight: '400', color: colors.textSecondary },
   option: {
     minHeight: 64,
     marginBottom: 4,

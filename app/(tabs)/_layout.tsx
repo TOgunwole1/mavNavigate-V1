@@ -1,3 +1,4 @@
+import { useSegments } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { Platform } from 'react-native';
 
@@ -5,6 +6,7 @@ import { TabIcons, TabIconsFilled } from '@/components/ui/icon-font';
 import { ICONS, type IconName } from '@/components/ui/icon-names';
 import { Colors } from '@/constants/theme';
 import { useDarkMap } from '@/hooks/useNight';
+import { useMapPhase } from '@/lib/map-phase';
 import { useTrip } from '@/lib/trip';
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
@@ -21,6 +23,11 @@ const ios = Platform.OS === 'ios';
 /** Each phone's own tab bar: Liquid Glass on iOS 26, Material 3 on Android. */
 export default function TabLayout() {
   const going = useTrip()?.going ?? false;
+  const [, tab] = useSegments();
+  // The first load has the screen to itself. An app opened on another tab doesn't wait for the map.
+  // On Android the bar takes its space from the map, so it comes while the loading screen still covers that.
+  const phase = useMapPhase();
+  const loading = tab === 'map' && (android ? phase === 'loading' : phase !== 'ready');
   const dark = useDarkMap();
   const tint = dark ? Colors.blueOnDark : Colors.blue;
   const resting = android
@@ -30,7 +37,7 @@ export default function TabLayout() {
   const chosenText = dark ? Colors.surface : Colors.text;
   return (
     <NativeTabs
-      hidden={going}
+      hidden={going || loading}
       // Every color is set, so Android never falls back to the wallpaper's colors.
       backgroundColor={ios ? undefined : dark ? Colors.text : Colors.surface}
       blurEffect={ios && dark ? 'systemMaterialDark' : undefined}

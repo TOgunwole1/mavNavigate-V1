@@ -1,14 +1,16 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModeButtons } from '@/components/route/mode-buttons';
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
 import { makeStyles } from '@/hooks/useColors';
 import { BUILDINGS } from '@/lib/buildings';
 import { useSelection } from '@/lib/map-selection';
+import type { TravelMode } from '@/lib/routes';
 import { planTrip } from '@/lib/trip';
 
 const TYPES: Record<string, string> = {
@@ -39,17 +41,18 @@ export default function BuildingScreen() {
   const selection = useSelection();
   // Keep showing the last building while the sheet slides away.
   const [lastId, setLastId] = useState(selection?.id);
-  if (selection && selection.id !== lastId) setLastId(selection.id);
+  // Set when coming back from directions, where the way of travel can't be changed.
+  const params = useLocalSearchParams<{ mode?: TravelMode }>();
+  const [mode, setMode] = useState<TravelMode | null>(params.mode ?? null);
+  if (selection && selection.id !== lastId) {
+    setLastId(selection.id);
+    setMode(null);
+  }
 
   const building = lastId === undefined ? undefined : BUILDINGS[lastId];
   if (!building) return null;
 
-  const floors = `${building.floors} ${building.floors === 1 ? 'floor' : 'floors'}`;
-  const facts = [
-    building.generic ? undefined : TYPES[building.type],
-    building.abbr,
-    ios ? undefined : floors,
-  ].filter(Boolean);
+  const facts = [building.generic ? undefined : TYPES[building.type], building.abbr].filter(Boolean);
 
   return (
     <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
@@ -62,13 +65,17 @@ export default function BuildingScreen() {
         </View>
         <RoundButton icon="close" label="Close" plain={!ios} onPress={() => router.back()} />
       </View>
-      <ModeButtons
-        selected="walk"
-        onPress={(mode) => {
-          planTrip(building.id, mode);
-          router.replace('/directions');
-        }}
-      />
+      <ModeButtons selected={mode} onPress={setMode} />
+      {mode && (
+        <Button
+          label="Directions"
+          icon="myPosition"
+          onPress={() => {
+            planTrip(building.id, mode);
+            router.replace('/directions');
+          }}
+        />
+      )}
       {building.name === UNDER_CONSTRUCTION && (
         <View style={styles.notice}>
           <View style={styles.noticeIcon}>
@@ -78,12 +85,6 @@ export default function BuildingScreen() {
             <Text style={styles.noticeTitle}>Under construction</Text>
             <Text style={styles.noticeText}>The map still shows the old building.</Text>
           </View>
-        </View>
-      )}
-      {ios && (
-        <View accessible accessibilityLabel={floors} style={styles.box}>
-          <Text style={styles.boxLabel}>Floors</Text>
-          <Text style={styles.boxValue}>{building.floors}</Text>
         </View>
       )}
     </View>
@@ -118,12 +119,4 @@ const useStyles = makeStyles((colors) => ({
   },
   noticeTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
   noticeText: { fontSize: 14, color: colors.textSecondary },
-  box: {
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 22,
-    backgroundColor: colors.card,
-  },
-  boxLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
-  boxValue: { marginTop: 2, fontSize: 17, fontWeight: '700', color: colors.text },
 }));
