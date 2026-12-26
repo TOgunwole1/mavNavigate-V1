@@ -52,6 +52,8 @@ type Props = {
   onPick: (id: number | null) => void;
   onMarker: (id: number) => void;
   onReady?: (scene: Object3D) => void;
+  /** The first frame with the campus in it is on the screen. */
+  onShown: () => void;
   /** Called for every frame drawn. The map draws none while nothing changes. */
   onFrame?: () => void;
 };
@@ -68,6 +70,7 @@ export function CampusMap({
   onPick,
   onMarker,
   onReady,
+  onShown,
   onFrame,
 }: Props) {
   const sceneRef = useRef<Object3D>(null);
@@ -220,6 +223,14 @@ export function CampusMap({
     onReady?.(scene);
   };
 
+  const shownOnce = useRef(false);
+  const drew = () => {
+    onFrame?.();
+    if (!campus || shownOnce.current) return;
+    shownOnce.current = true;
+    onShown();
+  };
+
   /** Moves the opening along. Returns whether another frame is needed. */
   const stepOpening = useCallback(
     (seconds: number) => {
@@ -257,7 +268,7 @@ export function CampusMap({
         {/* dispose={null}: the model stays loaded for the next visit to the tab. */}
         {campus && <primitive object={campus} dispose={null} />}
         {route && <RouteLine line={route} gestures={gestures} />}
-        <Camera gestures={gestures} redrawRef={redrawRef} follow={follow} step={stepOpening} background={look.background} onFrame={onFrame} />
+        <Camera gestures={gestures} redrawRef={redrawRef} follow={follow} step={stepOpening} background={look.background} onFrame={drew} />
       </Canvas>
       {/* Screen readers use search instead: these names move with the map. */}
       <View
@@ -310,7 +321,7 @@ function Camera({
   follow: (view: MapView, screen: Screen) => void;
   step: (seconds: number) => boolean;
   background: string;
-  onFrame?: () => void;
+  onFrame: () => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
   const [aim] = useState(createMapCameras);
@@ -333,7 +344,7 @@ function Camera({
     addHaze(scene, gestures.view, background);
     gl.render(scene, aim(gestures.view, gestures.screen));
     follow(gestures.view, gestures.screen);
-    onFrame?.();
+    onFrame();
     if (moving) invalidate();
   }, 1);
   return null;

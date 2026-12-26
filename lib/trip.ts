@@ -40,7 +40,7 @@ export type Trip = {
   going: boolean;
   /** Shows the street map instead of the 3D campus, which has no streets off campus. */
   streets: boolean;
-  /** Answers for this start and end, so coming back to a way of travel asks nothing. */
+  /** Answers for this start and end, so switching step-free off and on asks nothing. */
   answers: Partial<Record<string, Answer>>;
 };
 
@@ -74,7 +74,7 @@ export const endTrip = () => {
 };
 
 /** Changes the plan. A new start or end makes the old answers wrong. */
-export function changeTrip(change: Partial<Pick<Trip, 'to' | 'from' | 'mode' | 'stepFree' | 'going'>>) {
+export function changeTrip(change: Partial<Pick<Trip, 'to' | 'from' | 'stepFree' | 'going'>>) {
   if (!trip) return;
   const moved = 'to' in change || 'from' in change;
   const pointer =
@@ -96,7 +96,7 @@ export function followOnMap(metersAway: number) {
 
 const keyOf = ({ mode, stepFree }: Pick<Trip, 'mode' | 'stepFree'>) => `${mode}${stepFree ? '-step-free' : ''}`;
 
-export const answerFor = (plan: Trip, mode = plan.mode) => plan.answers[keyOf({ ...plan, mode })];
+export const answerFor = (plan: Trip) => plan.answers[keyOf(plan)];
 
 export const placeOf = (id: number): Coordinate => {
   const [x, , z] = BUILDINGS[id].label_point;

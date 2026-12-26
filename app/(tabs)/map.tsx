@@ -1,23 +1,25 @@
 import { getForegroundPermissionsAsync } from 'expo-location';
 import { useFocusEffect, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import type { Object3D } from 'three';
 
 import { CampusMap, forgetCampusModel } from '@/components/map/campus-map';
 import { MapControls } from '@/components/map/map-controls';
+import { MapLoading } from '@/components/map/map-loading';
 import { ModelCheck, type LoadResult } from '@/components/map/model-check';
-import { MessageScreen } from '@/components/message-screen';
 import { OnTheWay } from '@/components/route/on-the-way';
 import { RouteCard } from '@/components/route/route-card';
 import { StreetMap } from '@/components/map/street-map';
-import { Button } from '@/components/ui/button';
+import { Settings } from '@/constants/settings';
 import { Colors } from '@/constants/theme';
 import { useGuidance } from '@/hooks/useGuidance';
 import { useLayers } from '@/hooks/useLayers';
 import { useNight } from '@/hooks/useNight';
 import { useConditions } from '@/hooks/usePulse';
 import { readBuildings } from '@/lib/campus-model';
+import { setMapPhase, useMapPhase } from '@/lib/map-phase';
 import { selectBuilding, useSelection } from '@/lib/map-selection';
 import { toCoordinate } from '@/lib/campus-coordinates';
 import { hideMyPosition, showMyPosition, useMyPosition } from '@/lib/my-position';
@@ -25,6 +27,7 @@ import { markersFor, type Marker } from '@/lib/reports';
 import { answerFor, placeOf, startOf, useTrip } from '@/lib/trip';
 
 const NO_MARKERS: Marker[] = [];
+const APPEAR = FadeInDown.duration(450).withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] });
 
 export default function MapScreen() {
   const router = useRouter();
@@ -90,6 +93,20 @@ export default function MapScreen() {
     else router.navigate('/location');
   };
 
+  const phase = useMapPhase();
+  const mapReady = phase === 'ready';
+  /** The campus is on the screen. A load that gave up waiting can be ready without it. */
+  const [drawn, setDrawn] = useState(mapReady);
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (mapReady) return;
+    const { controlsAfterMs, giveUpMs } = Settings.map.loading;
+    // Whatever happens to the map, search and the tabs must come.
+    const wait = drawn ? (reducedMotion ? 0 : controlsAfterMs) : giveUpMs;
+    const timer = setTimeout(() => setMapPhase('ready'), wait);
+    return () => clearTimeout(timer);
+  }, [drawn, mapReady, reducedMotion]);
+
   const [startedAt] = useState(() => Date.now());
   const [result, setResult] = useState<LoadResult | null>(null);
   const frames = useRef(0);
@@ -122,9 +139,14 @@ export default function MapScreen() {
         bearing={progress?.bearing}
         onPick={onPick}
         onMarker={onMarker}
+        onShown={() => {
+          setDrawn(true);
+          if (!mapReady) setMapPhase('drawn');
+        }}
         onReady={__DEV__ ? onReady : undefined}
         onFrame={__DEV__ ? onFrame : undefined}
       />
+      {!(drawn && mapReady) && <MapLoading night={night} leaving={drawn} />}
       {trip && streets && (
         <StreetMap
           line={ready?.route.line ?? null}
@@ -137,16 +159,20 @@ export default function MapScreen() {
           bearing={progress?.bearing}
         />
       )}
-      {!trip && (
-        <MapControls
-          flat={flat}
-          night={night}
-          onFlat={setFlat}
-          inSight={inSight}
-          position={position}
-          onMyPosition={() => void onMyPosition()}
-          onHidePosition={hideMyPosition}
-        />
+      {mapReady && (
+        <Animated.View entering={APPEAR} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+          {!trip && (
+            <MapControls
+              flat={flat}
+              night={night}
+              onFlat={setFlat}
+              inSight={inSight}
+              position={position}
+              onMyPosition={() => void onMyPosition()}
+              onHidePosition={hideMyPosition}
+            />
+          )}
+        </Animated.View>
       )}
       {trip && !trip.going && <RouteCard trip={trip} />}
       {trip?.going && ready && (
@@ -156,29 +182,38 @@ export default function MapScreen() {
           at={progress && position.status === 'on' ? position.seenAt : ready.askedAt}
         />
       )}
-      {__DEV__ && !trip && <ModelCheck result={result} frames={frames} />}
+      {__DEV__ && !trip && mapReady && <ModelCheck result={result} frames={frames} />}
     </View>
   );
 }
 
 /** Expo Router shows this when the screen throws, such as when the model can't be read. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
-  const router = useRouter();
+  const night = useNight();
+  useFocusEffect(useCallback(() => selectBuilding(null), []));
+  // Everything that doesn't need the map still works.
+  useEffect(() => setMapPhase('ready'), []);
   return (
-    <MessageScreen
-      title="Map"
-      icon="map"
-      heading="The map didn’t load"
-      body="You can still search for a building.">
-      <Button
-        label="Try again"
-        onPress={() => {
+    <View style={[styles.screen, night && styles.night]}>
+      <MapLoading
+        night={night}
+        onRetry={() => {
           forgetCampusModel();
+          setMapPhase('loading');
           void retry();
         }}
       />
-      <Button label="Search buildings" kind="secondary" onPress={() => router.navigate('/search')} />
-    </MessageScreen>
+      <MapControls
+        noMap
+        flat={false}
+        night={night}
+        onFlat={() => {}}
+        inSight
+        position={{ status: 'off' }}
+        onMyPosition={() => {}}
+        onHidePosition={() => {}}
+      />
+    </View>
   );
 }
 

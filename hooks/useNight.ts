@@ -2,6 +2,7 @@ import { useSegments } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { Settings } from '@/constants/settings';
 import { isDark } from '@/lib/daylight';
 import { useTrip } from '@/lib/trip';
 
@@ -50,10 +51,12 @@ if (Platform.OS === 'ios') SHEETS.push('report');
 /** The screens that lie over the map and take its day or night colors. */
 export const isSheet = (route: string) => SHEETS.includes(route);
 
-/** Whether sheets show their night colors: whenever the map under them would. */
+/** Whether sheets show their night colors: when the map under them does, or is about to. */
 export function useDarkSheets() {
   const night = useNight();
-  const streets = Boolean(useTrip()?.streets);
+  const trip = useTrip();
+  // The street map comes once there is a start. Waiting for it would change the sheet's color while it's open.
+  const streets = trip !== null && (trip.streets || Settings.route.streetsOnCampus);
   return night && !streets;
 }
 
