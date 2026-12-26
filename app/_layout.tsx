@@ -118,6 +118,8 @@ export default function RootLayout() {
           />
           <Stack.Screen name="right-now" options={lowSheet} />
           <Stack.Screen name="layers" options={lowSheet} />
+          {/* The route shows on the map above, which can still be moved. */}
+          <Stack.Screen name="shuttle" options={{ ...lowSheet, sheetLargestUndimmedDetentIndex: 'last' }} />
           <Stack.Screen
             name="condition"
             options={({ route }) => ({

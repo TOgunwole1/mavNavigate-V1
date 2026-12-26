@@ -11,20 +11,20 @@ import { drawRibbon, ribbonSize } from '@/lib/route-ribbon';
 
 const { width, edge } = Settings.route;
 
-type Props = { line: Ground[]; gestures: MapGestures };
+type Props = { line: Ground[]; gestures: MapGestures; color?: string; edgeColor?: string };
 
 /** The route on the ground. It shows through buildings, and stays as wide when the map zooms. */
-export function RouteLine(props: Props) {
+export function RouteLine({ color = Colors.blue, edgeColor = Colors.white, ...props }: Props) {
   // A new line has another number of points, so it gets new buffers.
   return (
     <>
-      <Ribbon key={`edge-${props.line.length}`} {...props} points={width + 2 * edge} color={Colors.white} order={10} />
-      <Ribbon key={`line-${props.line.length}`} {...props} points={width} color={Colors.blue} order={11} />
+      <Ribbon key={`edge-${props.line.length}`} {...props} points={width + 2 * edge} color={edgeColor} order={10} />
+      <Ribbon key={`line-${props.line.length}`} {...props} points={width} color={color} order={11} />
     </>
   );
 }
 
-function Ribbon({ line, gestures, points, color, order }: Props & { points: number; color: string; order: number }) {
+function Ribbon({ line, gestures, points, color, order }: Pick<Props, 'line' | 'gestures'> & { points: number; color: string; order: number }) {
   const attribute = useRef<BufferAttribute>(null);
   const drawn = useRef<{ line: Ground[]; size: number } | null>(null);
   const [corners] = useState(() => new Float32Array(ribbonSize(line.length)));

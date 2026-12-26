@@ -16,6 +16,7 @@ import {
   type RouteRequest,
   type TravelMode,
 } from '@/lib/routes';
+import type { ShuttleRoute } from '@/lib/shuttles';
 
 /** `at` is where the student stood when the route was asked for. `metersAway` is 0 on campus. */
 export type Start =
@@ -27,11 +28,14 @@ export type Answer =
   | { status: 'ready'; route: Route; line: Ground[]; askedAt: number }
   | { status: 'failed'; reason: 'stairs' | 'outside' | 'other' };
 
+/** A shuttle stop, and the route whose sheet Back returns to. */
+export type StopPlace = { name: string; at: Coordinate; shuttle: ShuttleRoute };
+
 export type Trip = {
-  /** The building's id. */
-  to: number;
-  /** The same building, for the map's pointer. */
-  pointer: Selection;
+  /** A building's id, or a shuttle stop. */
+  to: number | StopPlace;
+  /** The same building, for the 3D map's pointer. A stop has none there. */
+  pointer: Selection | null;
   /** Null until the student shares their position or picks a building. */
   from: Start | null;
   mode: TravelMode;
@@ -65,8 +69,10 @@ const read = () => trip;
 export const useTrip = () => useSyncExternalStore(subscribe, read, read);
 export const currentTrip = read;
 
-export function planTrip(to: number, mode: TravelMode = 'walk') {
-  set({ to, pointer: { id: to, center: false }, from: null, mode, stepFree: false, going: false, streets: false, answers: {} });
+const pointerTo = (to: Trip['to']) => (typeof to === 'number' ? { id: to, center: false } : null);
+
+export function planTrip(to: Trip['to'], mode: TravelMode = 'walk') {
+  set({ to, pointer: pointerTo(to), from: null, mode, stepFree: false, going: false, streets: false, answers: {} });
 }
 
 export const endTrip = () => {
@@ -77,8 +83,7 @@ export const endTrip = () => {
 export function changeTrip(change: Partial<Pick<Trip, 'to' | 'from' | 'stepFree' | 'going'>>) {
   if (!trip) return;
   const moved = 'to' in change || 'from' in change;
-  const pointer =
-    change.to === undefined ? trip.pointer : { id: change.to, center: false };
+  const pointer = change.to === undefined ? trip.pointer : pointerTo(change.to);
   const next = { ...trip, ...change, pointer, answers: moved ? {} : trip.answers };
   if ('from' in change) {
     const away = next.from?.kind === 'here' && next.from.metersAway > 0;
@@ -98,8 +103,9 @@ const keyOf = ({ mode, stepFree }: Pick<Trip, 'mode' | 'stepFree'>) => `${mode}$
 
 export const answerFor = (plan: Trip) => plan.answers[keyOf(plan)];
 
-export const placeOf = (id: number): Coordinate => {
-  const [x, , z] = BUILDINGS[id].label_point;
+export const placeOf = (to: Trip['to']): Coordinate => {
+  if (typeof to !== 'number') return to.at;
+  const [x, , z] = BUILDINGS[to].label_point;
   return toCoordinate({ x, z });
 };
 

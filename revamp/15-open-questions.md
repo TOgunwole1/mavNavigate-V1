@@ -119,6 +119,7 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 25, 2026 | Building sheet: no floor count. Walk, ride or drive is picked first (the picked one shows only its icon, animated), then a Directions button appears. The directions sheet no longer offers the three; Back changes the choice. This replaces the mode buttons on the approved `Place` and `Route` screens |
 | Dec 25, 2026 | "Loading map" covers the first load of the map. Search, Right now, Report, the map's buttons, markers and the tab bar appear only after the map has loaded, or when it fails |
 | Dec 24, 2026 | Class schedule import is a requirement, built later, on the phone only (`16`) |
+| Dec 25, 2026 | Shuttles: buses with an old position stay hidden, and only routes with a fresh position are listed as running |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
 | — | Aliases, not real names; personal details only in private chats |
 | — | Postgres for the social board in version 1 |

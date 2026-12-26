@@ -87,6 +87,16 @@ export const Settings = {
   pulse: {
     conditions: { everyMs: 60_000, freshMs: 180_000 },
     shuttles: { everyMs: 10_000, freshMs: 60_000 },
+    /**
+     * A shuttle on the map: the part of the screen that its line fits in, between the top buttons and
+     * the sheet, the share of the screen its stops may take, and how far the drawn line may cut corners,
+     * in model units.
+     */
+    shuttleOnMap: {
+      clear: { left: 0.1, top: 0.27, right: 0.9, bottom: 0.48 },
+      listHeight: 0.27,
+      cornerCut: 0.012,
+    },
     /** The service's own limits on reports, so that most refusals need no request. */
     reports: { samePlaceMs: 120_000, windowMs: 600_000, most: 6 },
   },

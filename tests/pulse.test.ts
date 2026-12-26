@@ -6,6 +6,7 @@ import {
   agoText,
   headline,
   quietFeeds,
+  noShuttlesText,
   shuttleRows,
   SPOT_BUILDINGS,
   spotText,
@@ -103,9 +104,9 @@ test('every study spot opens a building that is on the map', () => {
   for (const name of Object.values(SPOT_BUILDINGS)) assert.ok(names.has(name), name);
 });
 
-test('a shuttle shows its nearest bus, and no time from one that went quiet', () => {
+test('a shuttle shows its nearest bus, and is left out when every position is old', () => {
   const route = { id: '1', name: 'Blue Route', color: '#000000', running: true, schedule: null };
-  const bus = (minutes: number | null, stale = false) => ({ nextStop: `Stop ${minutes}`, minutes, stale });
+  const bus = (minutes: number | null, stale = false) => ({ latitude: 0, longitude: 0, nextStop: `Stop ${minutes}`, minutes, stale });
   const rows = (buses: ReturnType<typeof bus>[], running = true) =>
     shuttleRows({ source: 'official', stale: false, routes: [{ ...route, running, buses }] });
   assert.deepEqual(rows([bus(8), bus(1, true), bus(3)])[0], {
@@ -116,8 +117,28 @@ test('a shuttle shows its nearest bus, and no time from one that went quiet', ()
     time: '3 min',
   });
   assert.equal(rows([bus(0)])[0].time, 'Now');
-  assert.equal(rows([bus(1, true)])[0].time, undefined);
+  assert.deepEqual(rows([bus(1, true)]), []);
+  const [unknown] = shuttleRows({
+    source: 'official',
+    stale: false,
+    routes: [{ ...route, buses: [{ ...bus(null), nextStop: null }] }],
+  });
+  assert.deepEqual([unknown.detail, unknown.time], ['Running', undefined]);
+  const posted = { ...route, schedule: 'Running until 6:00 PM', buses: [] };
+  assert.equal(shuttleRows({ source: 'posted', stale: false, routes: [posted] }).length, 1);
   assert.equal(rows([bus(2)], false).length, 0);
+});
+
+test('old positions are not called "not running"', () => {
+  const old = { latitude: 0, longitude: 0, nextStop: 'A', minutes: 0, stale: true };
+  const say = (running: boolean) =>
+    noShuttlesText({
+      source: 'official',
+      stale: false,
+      routes: [{ id: '1', name: 'Blue Route', color: '#000000', running, schedule: null, buses: running ? [old] : [] }],
+    });
+  assert.equal(say(true), 'No shuttle has a recent position.');
+  assert.equal(say(false), 'No shuttles are running now.');
 });
 
 test('ages read in minutes, then hours', () => {
