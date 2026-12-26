@@ -1,14 +1,16 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModeButtons } from '@/components/route/mode-buttons';
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
-import { Colors } from '@/constants/theme';
+import { makeStyles } from '@/hooks/useColors';
 import { BUILDINGS } from '@/lib/buildings';
 import { useSelection } from '@/lib/map-selection';
+import type { TravelMode } from '@/lib/routes';
 import { planTrip } from '@/lib/trip';
 
 const TYPES: Record<string, string> = {
@@ -33,22 +35,24 @@ const ios = Platform.OS === 'ios';
 
 /** The sheet for the building chosen on the map or in search. */
 export default function BuildingScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const selection = useSelection();
   // Keep showing the last building while the sheet slides away.
   const [lastId, setLastId] = useState(selection?.id);
-  if (selection && selection.id !== lastId) setLastId(selection.id);
+  // Set when coming back from directions, where the way of travel can't be changed.
+  const params = useLocalSearchParams<{ mode?: TravelMode }>();
+  const [mode, setMode] = useState<TravelMode | null>(params.mode ?? null);
+  if (selection && selection.id !== lastId) {
+    setLastId(selection.id);
+    setMode(null);
+  }
 
   const building = lastId === undefined ? undefined : BUILDINGS[lastId];
   if (!building) return null;
 
-  const floors = `${building.floors} ${building.floors === 1 ? 'floor' : 'floors'}`;
-  const facts = [
-    building.generic ? undefined : TYPES[building.type],
-    building.abbr,
-    ios ? undefined : floors,
-  ].filter(Boolean);
+  const facts = [building.generic ? undefined : TYPES[building.type], building.abbr].filter(Boolean);
 
   return (
     <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
@@ -61,17 +65,21 @@ export default function BuildingScreen() {
         </View>
         <RoundButton icon="close" label="Close" plain={!ios} onPress={() => router.back()} />
       </View>
-      <ModeButtons
-        selected="walk"
-        onPress={(mode) => {
-          planTrip(building.id, mode);
-          router.replace('/directions');
-        }}
-      />
+      <ModeButtons selected={mode} onPress={setMode} />
+      {mode && (
+        <Button
+          label="Directions"
+          icon="myPosition"
+          onPress={() => {
+            planTrip(building.id, mode);
+            router.replace('/directions');
+          }}
+        />
+      )}
       {building.name === UNDER_CONSTRUCTION && (
         <View style={styles.notice}>
           <View style={styles.noticeIcon}>
-            <Icon name="closedPath" size={22} color="text" />
+            <Icon name="closedPath" size={22} color="onBright" />
           </View>
           <View style={styles.names}>
             <Text style={styles.noticeTitle}>Under construction</Text>
@@ -79,33 +87,27 @@ export default function BuildingScreen() {
           </View>
         </View>
       )}
-      {ios && (
-        <View accessible accessibilityLabel={floors} style={styles.box}>
-          <Text style={styles.boxLabel}>Floors</Text>
-          <Text style={styles.boxValue}>{building.floors}</Text>
-        </View>
-      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   sheet: { paddingTop: 28, paddingHorizontal: 20, gap: 16 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   names: { flex: 1 },
   name: {
     fontSize: Platform.select({ android: 30, default: 26 }),
     fontWeight: Platform.select({ android: '600', default: '700' }),
-    color: Colors.text,
+    color: colors.text,
   },
-  facts: { marginTop: 4, fontSize: 15, color: Colors.textSecondary },
+  facts: { marginTop: 4, fontSize: 15, color: colors.textSecondary },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 14,
     borderRadius: 22,
-    backgroundColor: ios ? Colors.white : Colors.surface,
+    backgroundColor: colors.card,
   },
   noticeIcon: {
     width: 40,
@@ -113,16 +115,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.orange,
+    backgroundColor: colors.orange,
   },
-  noticeTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
-  noticeText: { fontSize: 14, color: Colors.textSecondary },
-  box: {
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 22,
-    backgroundColor: Colors.white,
-  },
-  boxLabel: { fontSize: 12, fontWeight: '600', color: Colors.textSecondary },
-  boxValue: { marginTop: 2, fontSize: 17, fontWeight: '700', color: Colors.text },
-});
+  noticeTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  noticeText: { fontSize: 14, color: colors.textSecondary },
+}));

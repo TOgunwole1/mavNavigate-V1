@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui/icon';
 import type { IconName } from '@/components/ui/icon-names';
-import { Colors } from '@/constants/theme';
+import { makeStyles } from '@/hooks/useColors';
 
 type MessageProps = {
   icon: IconName;
@@ -18,6 +18,7 @@ type Props = MessageProps & { title: string; subtitle?: string };
 
 /** The layout shared by the signed out, nothing yet, no match and didn't load screens. */
 export function MessageScreen({ title, subtitle, ...message }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -37,6 +38,7 @@ export function MessageScreen({ title, subtitle, ...message }: Props) {
 }
 
 export function Message({ icon, heading, body, children }: MessageProps) {
+  const styles = useStyles();
   return (
     <View style={styles.message}>
       <View style={styles.circle}>
@@ -51,21 +53,21 @@ export function Message({ icon, heading, body, children }: MessageProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.screen },
+const useStyles = makeStyles((colors) => ({
+  screen: { flex: 1, backgroundColor: colors.screen },
   content: { flexGrow: 1, paddingHorizontal: Platform.select({ android: 20, default: 18 }) },
   title: {
     fontSize: Platform.select({ android: 34, default: 32 }),
     fontWeight: Platform.select({ android: '600', default: '700' }),
-    color: Colors.text,
+    color: colors.text,
   },
-  subtitle: { marginTop: 4, fontSize: 17, color: Colors.textSecondary },
+  subtitle: { marginTop: 4, fontSize: 17, color: colors.textSecondary },
   message: { marginTop: 80, paddingHorizontal: 10, alignItems: 'center' },
   circle: {
     width: 112,
     height: 112,
     borderRadius: 56,
-    backgroundColor: Colors.tint,
+    backgroundColor: colors.tint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -74,15 +76,15 @@ const styles = StyleSheet.create({
     fontSize: 25,
     lineHeight: 30,
     fontWeight: '700',
-    color: Colors.text,
+    color: colors.text,
     textAlign: 'center',
   },
   body: {
     marginTop: 8,
     fontSize: 17,
     lineHeight: 25,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   actions: { alignSelf: 'stretch', marginTop: 28, gap: 10 },
-});
+}));

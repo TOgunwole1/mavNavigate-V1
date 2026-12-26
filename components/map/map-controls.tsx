@@ -28,6 +28,8 @@ type Props = {
   position: MyPosition;
   onMyPosition: () => void;
   onHidePosition: () => void;
+  /** The map didn't load, so its own buttons have nothing to do. */
+  noMap?: boolean;
 };
 
 /** What floats over the map: search, the 2D and position buttons, and news about the position. */
@@ -39,6 +41,7 @@ export function MapControls({
   position,
   onMyPosition,
   onHidePosition,
+  noMap = false,
 }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -66,30 +69,38 @@ export function MapControls({
         style={[styles.bottom, covered && styles.covered]}>
         <View pointerEvents="box-none" style={styles.row}>
           {/* The city around campus comes from their data. */}
-          <Text maxFontSizeMultiplier={1.3} style={[styles.credit, night && styles.nightCredit]}>
-            © OpenStreetMap contributors
-          </Text>
-          <View style={[styles.buttons, ios && night && styles.nightButtons]}>
-            <MapButton
-              night={night}
-              label={flat ? 'Switch to the 3D map' : 'Switch to the 2D map'}
-              onPress={() => onFlat(!flat)}>
-              <Text maxFontSizeMultiplier={1.2} style={[styles.view, night && styles.nightText]}>
-                {flat ? '3D' : '2D'}
-              </Text>
-            </MapButton>
-            {ios && (
-              <MapButton night={night} label="Map layers" onPress={() => router.navigate('/layers')}>
-                <Icon name="layers" size={24} color={night ? 'surface' : 'text'} />
-              </MapButton>
+          {noMap ? (
+            <View />
+          ) : (
+            <Text maxFontSizeMultiplier={1.3} style={[styles.credit, night && styles.nightCredit]}>
+              © OpenStreetMap contributors
+            </Text>
+          )}
+          <View style={[styles.buttons, ios && night && styles.nightButtons, ios && noMap && styles.none]}>
+            {!noMap && (
+              <>
+                <MapButton
+                  night={night}
+                  label={flat ? 'Switch to the 3D map' : 'Switch to the 2D map'}
+                  onPress={() => onFlat(!flat)}>
+                  <Text maxFontSizeMultiplier={1.2} style={[styles.view, night && styles.nightText]}>
+                    {flat ? '3D' : '2D'}
+                  </Text>
+                </MapButton>
+                {ios && (
+                  <MapButton night={night} label="Map layers" onPress={() => router.navigate('/layers')}>
+                    <Icon name="layers" size={24} color={night ? 'surface' : 'text'} />
+                  </MapButton>
+                )}
+                <MapButton
+                  night={night}
+                  label="My position"
+                  busy={position.status === 'finding'}
+                  onPress={onMyPosition}>
+                  <Icon name="myPosition" size={24} color={night ? (ios ? 'blueOnDark' : 'surface') : ios ? 'blue' : 'heading'} filled />
+                </MapButton>
+              </>
             )}
-            <MapButton
-              night={night}
-              label="My position"
-              busy={position.status === 'finding'}
-              onPress={onMyPosition}>
-              <Icon name="myPosition" size={24} color={night ? (ios ? 'blueOnDark' : 'surface') : ios ? 'blue' : 'heading'} filled />
-            </MapButton>
             {!ios && <ReportButton />}
           </View>
         </View>
@@ -178,6 +189,7 @@ const styles = StyleSheet.create({
       ? { borderRadius: 24, backgroundColor: Colors.white, boxShadow: shadow }
       : { gap: 14, alignItems: 'flex-end' }),
   },
+  none: { display: 'none' },
   button: {
     width: ios ? 48 : 52,
     height: ios ? 48 : 52,

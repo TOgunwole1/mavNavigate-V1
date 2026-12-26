@@ -1,6 +1,8 @@
 import { useSegments } from 'expo-router';
 import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 
+import { Settings } from '@/constants/settings';
 import { isDark } from '@/lib/daylight';
 import { useTrip } from '@/lib/trip';
 
@@ -38,12 +40,24 @@ export function useDarkMap() {
   const night = useNight();
   // Routes show on the street map, which stays light.
   const streets = Boolean(useTrip()?.streets);
-  // These sheets leave the map in sight.
-  const inSight =
-    root === '(tabs)'
-      ? tab === 'map'
-      : root === 'building' || root === 'location' || root === 'right-now' || root === 'layers' || root === 'condition';
+  const inSight = root === '(tabs)' ? tab === 'map' : isSheet(root);
   return night && inSight && !streets;
+}
+
+const SHEETS = ['building', 'directions', 'location', 'right-now', 'layers', 'condition', 'search', 'start'];
+// On Android the report menu lies on a light veil.
+if (Platform.OS === 'ios') SHEETS.push('report');
+
+/** The screens that lie over the map and take its day or night colors. */
+export const isSheet = (route: string) => SHEETS.includes(route);
+
+/** Whether sheets show their night colors: when the map under them does, or is about to. */
+export function useDarkSheets() {
+  const night = useNight();
+  const trip = useTrip();
+  // The street map comes once there is a start. Waiting for it would change the sheet's color while it's open.
+  const streets = trip !== null && (trip.streets || Settings.route.streetsOnCampus);
+  return night && !streets;
 }
 
 /** Development builds only: switches between day and night to look at both. */

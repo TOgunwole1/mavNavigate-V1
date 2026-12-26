@@ -13,6 +13,8 @@ export const Settings = {
     open: { x: 0.18, z: 0.05, distance: 3.75, heading: 0, tilt: 0.84 },
     /** The first time the map shows, it comes down from here while the buildings rise. */
     opening: { distance: 7.5, tilt: 0.35, seconds: 2.4, riseFrom: 0.12, riseTo: 0.72 },
+    /** After the first frame, search, the buttons and the tab bar wait this long. They never wait longer than `giveUpMs`. */
+    loading: { controlsAfterMs: 800, giveUpMs: 15_000 },
     /** The city fades out from `near` times the camera's distance until `far` units past that distance. */
     haze: { near: 1.15, far: 4.6 },
     limits: {

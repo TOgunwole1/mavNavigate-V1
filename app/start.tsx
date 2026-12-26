@@ -9,8 +9,9 @@ import { Message } from '@/components/message-screen';
 import { SearchField, type SearchFieldHandle } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { Grabber } from '@/components/ui/grabber';
 import { RoundButton } from '@/components/ui/round-button';
-import { Colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import { searchBuildings } from '@/lib/buildings';
 import { milesText } from '@/lib/campus-coordinates';
 import { showMyPosition, useMyPosition } from '@/lib/my-position';
@@ -20,6 +21,8 @@ const ios = Platform.OS === 'ios';
 
 /** Where the route starts: the student's position, or a building. */
 export default function StartScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const position = useMyPosition(false);
@@ -40,6 +43,7 @@ export default function StartScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: ios ? 24 : insets.top + 8 }]}>
+      <Grabber />
       <View style={styles.top}>
         <RoundButton icon="back" label="Back" plain={!ios} onPress={() => router.back()} />
         <Text accessibilityRole="header" style={styles.title}>
@@ -77,7 +81,7 @@ export default function StartScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => void startHere()}
-                android_ripple={{ color: Colors.soft }}
+                android_ripple={{ color: colors.soft }}
                 style={styles.here}>
                 <View style={styles.circle}>
                   <Icon name="myPosition" size={22} color="white" filled />
@@ -116,10 +120,10 @@ export default function StartScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, paddingHorizontal: 16 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
-  title: { flex: 1, fontSize: 26, fontWeight: ios ? '700' : '600', color: Colors.text },
+  title: { flex: 1, fontSize: 26, fontWeight: ios ? '700' : '600', color: colors.text },
   notice: {
     marginBottom: 14,
     paddingVertical: 14,
@@ -128,9 +132,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderRadius: 20,
-    backgroundColor: Colors.tint,
+    backgroundColor: colors.tint,
   },
-  noticeText: { flex: 1, fontSize: 15, lineHeight: 21, color: Colors.text },
+  noticeText: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.text },
   here: {
     minHeight: 64,
     paddingVertical: 9,
@@ -141,8 +145,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.line,
-    backgroundColor: ios ? Colors.white : Colors.surface,
+    borderBottomColor: colors.line,
+    backgroundColor: colors.card,
   },
   circle: {
     width: 40,
@@ -150,8 +154,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.blue,
+    backgroundColor: colors.blue,
   },
-  hereTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
-  hereText: { fontSize: 14, color: Colors.textSecondary },
-});
+  hereTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  hereText: { fontSize: 14, color: colors.textSecondary },
+}));

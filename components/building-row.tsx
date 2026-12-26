@@ -1,7 +1,7 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
-import { Colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import type { Building } from '@/lib/campus-model';
 
 const ios = Platform.OS === 'ios';
@@ -15,11 +15,13 @@ type Props = {
 
 /** One building in a list. The first and last ones round the list's corners. */
 export function BuildingRow({ building, first = false, last = false, onPress }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      android_ripple={{ color: Colors.soft }}
+      android_ripple={{ color: colors.soft }}
       style={({ pressed }) => [
         styles.row,
         first && styles.first,
@@ -38,7 +40,7 @@ export function BuildingRow({ building, first = false, last = false, onPress }: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     minHeight: 64,
     paddingVertical: 9,
@@ -47,9 +49,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     overflow: 'hidden',
-    backgroundColor: ios ? Colors.white : Colors.surface,
+    backgroundColor: colors.card,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.line,
+    borderBottomColor: colors.line,
   },
   first: { borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   last: { borderBottomLeftRadius: 22, borderBottomRightRadius: 22, borderBottomWidth: 0 },
@@ -60,9 +62,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.tint,
+    backgroundColor: colors.tint,
   },
   names: { flex: 1 },
-  name: { fontSize: 16, fontWeight: '600', color: Colors.text },
-  abbr: { fontSize: 14, color: Colors.textSecondary },
-});
+  name: { fontSize: 16, fontWeight: '600', color: colors.text },
+  abbr: { fontSize: 14, color: colors.textSecondary },
+}));
