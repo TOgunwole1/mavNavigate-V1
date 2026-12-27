@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 
 import { Crossings } from '@/components/pulse/crossings';
 import {
@@ -12,7 +12,7 @@ import {
   WeatherAlerts,
 } from '@/components/pulse/lists';
 import { Note, Row, Rows, Sheet, Unreachable } from '@/components/pulse/sheet';
-import { Colors } from '@/constants/theme';
+import { makeStyles } from '@/hooks/useColors';
 import { useConditions } from '@/hooks/usePulse';
 import { BUILDINGS } from '@/lib/buildings';
 import { selectBuilding } from '@/lib/map-selection';
@@ -36,6 +36,7 @@ type List = keyof typeof LISTS;
 
 /** The Right now sheet: what is happening on campus, and the lists behind each row. */
 export default function RightNowScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const [list, setList] = useState<List | null>(null);
   const { status, data, now, retry } = useConditions();
@@ -111,6 +112,7 @@ const ShuttlesRow = ({ first = true, onPress }: { first?: boolean; onPress: () =
 type SummaryProps = { data: Conditions; now: number; onOpen: (list: List) => void; onPlace: (placeId: number) => void };
 
 function Summary({ data, now, onOpen, onPlace }: SummaryProps) {
+  const styles = useStyles();
   const { quiet, missing } = quietFeeds(data);
   const alerts = data.weatherAlerts?.items ?? [];
   const works = data.roadWork?.items ?? [];
@@ -137,7 +139,7 @@ function Summary({ data, now, onOpen, onPlace }: SummaryProps) {
           {closures.length > 0 && (
             <Row
               first={alerts.length === 0}
-              icon={{ name: 'closedPath', circle: 'orange', on: 'text' }}
+              icon={{ name: 'closedPath', circle: 'orange', on: 'onBright' }}
               title={closures.length === 1 ? `${closures[0].name} closed` : `${closures.length} closures`}
               lines={[closures.length === 1 ? closureLine(closures[0].source) : closures.map(({ name }) => name).join(', ')]}
               onPress={() => onOpen('closures')}
@@ -153,7 +155,7 @@ function Summary({ data, now, onOpen, onPlace }: SummaryProps) {
           <ShuttlesRow first={false} onPress={() => onOpen('shuttles')} />
           {works.length > 0 && (
             <Row
-              icon={{ name: 'closedPath', circle: 'orange', on: 'text' }}
+              icon={{ name: 'closedPath', circle: 'orange', on: 'onBright' }}
               title="City road work"
               lines={[`${works.length} ${works.length === 1 ? 'place' : 'places'} · Official`]}
               onPress={() => onOpen('roadWork')}
@@ -177,7 +179,7 @@ function Summary({ data, now, onOpen, onPlace }: SummaryProps) {
 
 const closureLine = (source: string) => (source === 'students' ? 'Reported by students' : 'Official');
 
-const styles = StyleSheet.create({
-  heading: { marginLeft: 4, marginBottom: 8, fontSize: 16, fontWeight: '700', color: Colors.text },
+const useStyles = makeStyles((colors) => ({
+  heading: { marginLeft: 4, marginBottom: 8, fontSize: 16, fontWeight: '700', color: colors.text },
   rows: { marginTop: 14 },
-});
+}));
