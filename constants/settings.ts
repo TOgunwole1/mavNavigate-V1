@@ -6,6 +6,15 @@ export const Settings = {
   uploadTimeoutMs: 60_000,
   /** Refresh the access token this long before it expires. */
   refreshEarlyMs: 30_000,
+  /** The On Campus tab. */
+  events: {
+    /** "Starts in 40 min" shows when an event is this close. */
+    startsSoonMinutes: 60,
+    /** "Happening this week" covers this many days, today included. */
+    weekDays: 7,
+    /** How many cards it has at most. The list below has every event. */
+    weekMost: 5,
+  },
   signIn: {
     /** The service allows 5 codes an hour for each address. */
     newCodeAfterMs: 30_000,
