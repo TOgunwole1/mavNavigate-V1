@@ -4,13 +4,15 @@ import { Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { FormPage } from '@/components/form-page';
 import { Button } from '@/components/ui/button';
 import { Settings } from '@/constants/settings';
-import { makeStyles } from '@/hooks/useColors';
+import { NightColors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import { useSubmit } from '@/hooks/useSubmit';
 import { sendCode, signIn } from '@/lib/account';
 
 const LENGTH = 6;
 
 export function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
+  const colors = useColors();
   const styles = useStyles();
   const input = useRef<TextInputInstance>(null);
   const [code, setCode] = useState('');
@@ -57,6 +59,7 @@ export function CodeStep({ email, onBack }: { email: string; onBack: () => void 
         </View>
         {/* Lies over the boxes, unseen, so one field takes typing, pasting and the phone's own suggestion. */}
         <TextInput
+          keyboardAppearance={colors === NightColors ? 'dark' : 'light'}
           ref={input}
           accessibilityLabel="6-digit code"
           autoFocus
@@ -97,7 +100,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.card,
     backgroundColor: colors.card,
   },
-  next: { borderColor: colors.blue },
+  next: { borderColor: colors.accent },
   digit: { fontSize: 28, fontWeight: '700', color: colors.text },
   input: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0.02, color: 'transparent' },
   error: { marginHorizontal: 4, fontSize: 15, lineHeight: 21, color: colors.errorText },
