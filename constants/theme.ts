@@ -16,6 +16,8 @@ export const Colors = {
   disabled: '#A2AAAD',
   line: '#D0D3D4',
   white: '#FFFFFF',
+  /** On orange and on the pale colors, which stay the same at night. */
+  onBright: '#061F33',
 
   /** Cards, the Android tab bar, and screen backgrounds on iPhone. */
   surface: '#E7F0F6',
@@ -45,6 +47,9 @@ export const Colors = {
   /** Nothing wrong: a clear crossing, all quiet. */
   clear: '#1B6B39',
   clearOnDark: '#CDE7D5',
+  /** The same green as an icon or text on a card, and an error outside a pale red box. */
+  clearText: '#1B6B39',
+  errorText: '#672146',
   /** Behind `text`: a place with room, and a busy one. */
   clearSoft: '#CDE7D5',
   orangeSoft: '#F8CFA9',
@@ -58,10 +63,29 @@ export const Colors = {
 
   // These differ between the iPhone and Android designs.
   screen: Platform.select({ android: '#F8FBFD', default: '#E7F0F6' }),
+  /** Cards, lists and the search box on a sheet. */
+  card: Platform.select({ android: '#E7F0F6', default: '#FFFFFF' }),
   secondaryButton: Platform.select({ android: '#CDE0EE', default: 'rgba(0, 100, 177, 0.14)' }),
 } as const;
 
 export type ColorName = keyof typeof Colors;
+export type Palette = Record<ColorName, string>;
+
+/** Sheets over the night map (the developer's choice, Dec 25, 2026). Every other color stays. */
+export const NightColors: Palette = {
+  ...Colors,
+  screen: Colors.nightMap,
+  card: '#1A3A56',
+  text: Colors.surface,
+  textSecondary: '#B4C6D3',
+  heading: Colors.tint,
+  tint: '#2C4F6E',
+  soft: '#3A6080',
+  line: 'rgba(255, 255, 255, 0.16)',
+  secondaryButton: 'rgba(123, 175, 212, 0.22)',
+  clearText: Colors.clearOnDark,
+  errorText: Colors.dangerSoft,
+};
 
 /** The 3D campus and the city around it. Approved Dec 24, 2026. */
 const dayMap = {

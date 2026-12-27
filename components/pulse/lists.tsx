@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Note, Row, Rows, Unreachable } from '@/components/pulse/sheet';
-import { Colors, type ColorName } from '@/constants/theme';
+import { type ColorName } from '@/constants/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import { useShuttles } from '@/hooks/usePulse';
 import {
   closureText,
@@ -26,6 +27,8 @@ const CHIPS: Partial<Record<SpotLook, ColorName>> = {
 type StudyProps = { spots: StudySpot[]; now: number; onOpen: (spot: StudySpot) => void };
 
 export function StudySpots({ spots, now, onOpen }: StudyProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Rows>
       {spots.map((spot, index) => {
@@ -39,7 +42,7 @@ export function StudySpots({ spots, now, onOpen }: StudyProps) {
             lines={lines}
             onPress={() => onOpen(spot)}
             end={
-              <Text style={[styles.chip, color ? { backgroundColor: Colors[color] } : styles.plain]}>
+              <Text style={[styles.chip, color ? { backgroundColor: colors[color], color: colors.onBright } : styles.plain]}>
                 {chip}
               </Text>
             }
@@ -51,6 +54,7 @@ export function StudySpots({ spots, now, onOpen }: StudyProps) {
 }
 
 export function ShuttleList() {
+  const styles = useStyles();
   const { status, data, retry } = useShuttles();
   if (!data) {
     if (status === 'loading') return <Note>Checking…</Note>;
@@ -94,6 +98,7 @@ export function Closures({ closures, now, onOpen }: ClosuresProps) {
 }
 
 export function WeatherAlerts({ alerts }: { alerts: WeatherAlert[] }) {
+  const styles = useStyles();
   return (
     <Rows>
       {alerts.map(({ id, event, endsAt, headline, description, instruction }, index) => (
@@ -141,7 +146,7 @@ export function HighwayTraffic({ items }: { items: HighwayIncident[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -149,10 +154,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.text,
+    color: colors.text,
   },
-  plain: { paddingHorizontal: 0, color: Colors.textSecondary },
+  plain: { paddingHorizontal: 0, color: colors.textSecondary },
   route: { width: 14, height: 40, borderRadius: 7 },
-  time: { fontSize: 17, fontWeight: '700', color: Colors.text },
-  words: { marginTop: 6, fontSize: 15, lineHeight: 21, color: Colors.text },
-});
+  time: { fontSize: 17, fontWeight: '700', color: colors.text },
+  words: { marginTop: 6, fontSize: 15, lineHeight: 21, color: colors.text },
+}));
