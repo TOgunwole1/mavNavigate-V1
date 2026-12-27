@@ -121,6 +121,7 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 25, 2026 | No Weather alerts switch on the layers sheet. Right now already shows the alerts |
 | Dec 26, 2026 | On Campus: "Happening this week" is a carousel of up to 5 large cards at the top, soonest first. It replaces Up next, and moves only when swiped |
 | Dec 26, 2026 | Every tab and page follows the map's night look, not only the map and its sheets. It still goes by sunset on campus, not the phone's theme. The street map stays light |
+| Dec 26, 2026 | Grubs is a guide to food on campus only: places, hours, and Directions. Deals come later, once there are approved ones. This replaces "shows the shared `Empty` screen" in `06`. No approved screen exists for the guide, so its layout is for the developer to confirm |
 | Dec 25, 2026 | Shuttles: buses with an old position stay hidden, and only routes with a fresh position are listed as running |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
 | — | Aliases, not real names; personal details only in private chats |
