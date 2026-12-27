@@ -14,8 +14,13 @@ const calendar = createClient({
   uploadTimeoutMs: Settings.uploadTimeoutMs,
 });
 
-type State = { status: 'loading' | 'ready' | 'failed'; events: Event[] };
-let state: State = { status: 'loading', events: [] };
+type State = {
+  status: 'loading' | 'ready' | 'failed';
+  events: Event[];
+  /** The last refresh failed, so `events` is the list from before it. */
+  refreshFailed: boolean;
+};
+let state: State = { status: 'loading', events: [], refreshFailed: false };
 let request: Promise<void> | undefined;
 const listeners = new Set<() => void>();
 
@@ -32,31 +37,43 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+/** Loads the list again. One that's already showing stays until the new one arrives. */
 function loadEvents() {
   request ??= (async () => {
-    if (state.status === 'failed') set({ status: 'loading', events: [] });
+    if (state.status === 'failed') set({ status: 'loading', events: [], refreshFailed: false });
     try {
       // A repeating event comes once for each date, so ask for the most the calendar allows.
       const { events } = await calendar<{ events: { event: CalendarEvent }[] }>(
         '/events?days=30&pp=100'
       );
       const items = events.map(({ event }) => event);
-      set({ status: 'ready', events: toEvents(items, Date.now()) });
+      set({ status: 'ready', events: toEvents(items, Date.now()), refreshFailed: false });
     } catch {
-      set({ status: 'failed', events: [] });
+      set(
+        state.status === 'ready'
+          ? { ...state, refreshFailed: true }
+          : { status: 'failed', events: [], refreshFailed: false }
+      );
     } finally {
       request = undefined;
     }
   })();
+  return request;
 }
 
 /** Events in the next 30 days. */
 export function useEvents() {
   const current = useSyncExternalStore(subscribe, read, read);
+  const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
-    if (read().status !== 'ready') loadEvents();
+    if (read().status !== 'ready') void loadEvents();
   }, []);
-  return { ...current, retry: loadEvents };
+
+  const refresh = () => {
+    setRefreshing(true);
+    void loadEvents().then(() => setRefreshing(false));
+  };
+  return { ...current, retry: () => void loadEvents(), refresh, refreshing };
 }
 
 type EventState = { status: 'loading' | 'missing' | 'failed' } | { status: 'ready'; event: Event };

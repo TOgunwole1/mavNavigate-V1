@@ -49,6 +49,8 @@ export const ICONS = {
   public: { ios: 'globe', android: 0xe80b }, // public
   add: { ios: 'plus', android: 0xe145 }, // add
   open: { ios: 'chevron.right', android: 0xe5cc }, // chevron_right
+  share: { ios: 'square.and.arrow.up', android: 0xe80d }, // share
+  external: { ios: 'arrow.up.right.square', android: 0xe89e }, // open_in_new
   filter: { ios: 'line.3.horizontal.decrease', android: 0xe152 }, // filter_list
   stepFree: { ios: 'figure.roll', android: 0xe914 }, // accessible
   weatherAlert: { ios: 'cloud.bolt.fill', android: 0xebdb }, // thunderstorm

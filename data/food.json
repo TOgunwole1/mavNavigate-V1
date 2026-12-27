@@ -1,0 +1,232 @@
+{
+  "about": "Places to eat on campus, for the Grubs tab. 'building' is the name in data/buildings.json. 'hours' are campus time. A day left out isn't listed by the source, which doesn't mean closed; null means no hours were found. The hours count only from 'from' to 'until', without the days in 'except': update them each semester.",
+  "source": "The Shorthorn, Aug 16, 2026 (places and hours); UTA's academic calendar (dates); OpenStreetMap (Panera's building). Checked Dec 26, 2026. Left out until someone confirms they're open: Pie Five, Indian Corner.",
+  "term": {
+    "name": "Fall 2026",
+    "from": "2026-08-17",
+    "until": "2026-12-09",
+    "except": ["2026-09-07", "2026-11-25", "2026-11-26", "2026-11-27"]
+  },
+  "places": [
+    {
+      "id": "connection-cafe",
+      "name": "Connection Café",
+      "food": "All-you-can-eat dining hall",
+      "building": "University Center",
+      "spot": null,
+      "hours": {
+        "monThu": ["07:00-22:00"],
+        "fri": ["07:00-20:30"],
+        "sat": ["11:00-14:00", "17:00-20:30"],
+        "sun": ["11:00-14:00", "17:00-20:30"]
+      }
+    },
+    {
+      "id": "subway",
+      "name": "Subway",
+      "food": "Sandwiches",
+      "building": "University Center",
+      "spot": "Rosebud Theater, east side",
+      "hours": {
+        "monThu": ["10:30-20:00"],
+        "fri": ["10:30-15:00"],
+        "sat": ["11:00-15:00"],
+        "sun": ["11:00-15:00"]
+      }
+    },
+    {
+      "id": "panda-express",
+      "name": "Panda Express",
+      "food": "American-Chinese",
+      "building": "University Center",
+      "spot": "Rosebud Theater, east side",
+      "hours": {
+        "monThu": ["10:30-20:00"],
+        "fri": ["10:30-17:00"]
+      }
+    },
+    {
+      "id": "odesi-aroma",
+      "name": "O’Desi Aroma",
+      "food": "Indian, with halal options",
+      "building": "University Center",
+      "spot": "Rosebud Theater, east side",
+      "hours": {
+        "monThu": ["11:00-20:00"],
+        "fri": ["11:00-20:00"]
+      }
+    },
+    {
+      "id": "sushic",
+      "name": "Sushic",
+      "food": "Sushi",
+      "building": "University Center",
+      "spot": "Rosebud Theater, east side",
+      "hours": {
+        "monThu": ["09:00-16:00"],
+        "fri": ["09:00-15:00"]
+      }
+    },
+    {
+      "id": "tea-co",
+      "name": "TEA Co.",
+      "food": "Boba tea and coffee",
+      "building": "University Center",
+      "spot": "Rosebud Theater, east side",
+      "hours": {
+        "monThu": ["09:00-16:00"],
+        "fri": ["09:00-15:00"]
+      }
+    },
+    {
+      "id": "food-trucks",
+      "name": "Food trucks",
+      "food": "Different trucks each day",
+      "building": "University Center",
+      "spot": "Outside, by the horse statues",
+      "hours": {
+        "monThu": ["07:00-09:00", "11:00-14:00", "16:00-18:00"],
+        "fri": ["07:00-09:00", "11:00-14:00", "16:00-18:00"]
+      }
+    },
+    {
+      "id": "market-uc",
+      "name": "The Market at Connection Café",
+      "food": "Grab and go",
+      "building": "University Center",
+      "spot": "East side of Connection Café",
+      "hours": null
+    },
+    {
+      "id": "maverick-cafe",
+      "name": "Maverick Café",
+      "food": "All-you-can-eat dining hall",
+      "building": "The Commons",
+      "spot": null,
+      "hours": {
+        "monThu": ["07:00-22:00"],
+        "fri": ["07:00-20:30"],
+        "sat": ["11:00-14:00", "17:00-20:30"],
+        "sun": ["11:00-14:00", "17:00-20:30"]
+      }
+    },
+    {
+      "id": "chick-fil-a",
+      "name": "Chick-fil-A",
+      "food": "Chicken sandwiches and nuggets",
+      "building": "The Commons",
+      "spot": null,
+      "hours": {
+        "monThu": ["10:00-22:00"],
+        "fri": ["10:00-17:00"],
+        "sat": ["11:00-15:00"]
+      }
+    },
+    {
+      "id": "starbucks",
+      "name": "Starbucks",
+      "food": "Coffee and pastries",
+      "building": "The Commons",
+      "spot": null,
+      "hours": {
+        "monThu": ["07:00-19:00"],
+        "fri": ["07:00-17:00"],
+        "sat": ["10:00-14:00"]
+      }
+    },
+    {
+      "id": "einstein-bros",
+      "name": "Einstein Bros. Bagels",
+      "food": "Bagels",
+      "building": "Central Library",
+      "spot": null,
+      "hours": {
+        "monThu": ["08:00-15:00"],
+        "fri": ["08:00-15:00"]
+      }
+    },
+    {
+      "id": "market-library",
+      "name": "The Market at Central Library",
+      "food": "Grab and go",
+      "building": "Central Library",
+      "spot": null,
+      "hours": {
+        "monThu": ["07:30-23:00"],
+        "fri": ["07:30-17:00"]
+      }
+    },
+    {
+      "id": "shake-smart",
+      "name": "Shake Smart",
+      "food": "Shakes, blended bowls and sandwiches",
+      "building": "Maverick Activities Center",
+      "spot": null,
+      "hours": {
+        "monThu": ["09:00-22:00"],
+        "fri": ["09:00-20:00"],
+        "sat": ["12:30-17:00"],
+        "sun": ["12:30-17:00"]
+      }
+    },
+    {
+      "id": "inclusion-coffee",
+      "name": "Inclusion Coffee Express",
+      "food": "Coffee and pastries",
+      "building": "SEIR Building",
+      "spot": null,
+      "hours": {
+        "monThu": ["07:30-18:00"],
+        "fri": ["07:30-15:00"]
+      }
+    },
+    {
+      "id": "social-grounds",
+      "name": "Social Grounds",
+      "food": "Coffee",
+      "building": "School of Social Work & Smart Hospital",
+      "spot": null,
+      "hours": {
+        "monThu": ["08:00-15:00"],
+        "fri": ["08:00-15:00"]
+      }
+    },
+    {
+      "id": "saxbys",
+      "name": "Saxbys",
+      "food": "Student-run café: coffee and grilled cheese",
+      "building": "UTA Bookstore",
+      "spot": null,
+      "hours": null
+    },
+    {
+      "id": "panera",
+      "name": "Panera Bread",
+      "food": "Soup, sandwiches and bread bowls",
+      "building": "Vandergriff Hall (South)",
+      "spot": null,
+      "hours": {
+        "monThu": ["11:00-20:00"],
+        "fri": ["11:00-20:00"],
+        "sat": ["11:00-20:00"],
+        "sun": ["11:00-20:00"]
+      }
+    },
+    {
+      "id": "market-fine-arts",
+      "name": "The Market at Fine Arts",
+      "food": "Grab and go",
+      "building": "Fine Arts Building",
+      "spot": null,
+      "hours": null
+    },
+    {
+      "id": "market-business",
+      "name": "The Market at Business",
+      "food": "Grab and go",
+      "building": "Business Building",
+      "spot": null,
+      "hours": null
+    }
+  ]
+}
