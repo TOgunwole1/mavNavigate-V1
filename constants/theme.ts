@@ -39,6 +39,10 @@ export const Colors = {
   danger: '#D50032',
   studySpot: '#228848',
   event: '#6B3077',
+  /** The same purple as text or an icon. */
+  eventText: '#6B3077',
+  /** Behind `eventText`, such as an event's type. */
+  eventSoft: '#F3ECF5',
   /** Text on pale red. */
   dangerText: '#672146',
   dangerSoft: '#F9D3DC',
@@ -66,12 +70,26 @@ export const Colors = {
   /** Cards, lists and the search box on a sheet. */
   card: Platform.select({ android: '#E7F0F6', default: '#FFFFFF' }),
   secondaryButton: Platform.select({ android: '#CDE0EE', default: 'rgba(0, 100, 177, 0.14)' }),
+
+  // Pages that aren't sheets.
+  /** Behind On Campus and an event. */
+  page: Platform.select({ android: '#F8FBFD', default: '#FFFFFF' }),
+  /** Search box, filters and lists on `page`. */
+  fill: '#E7F0F6',
+  /** The filter that's on, under white. */
+  chosen: Platform.select({ android: '#0064B1', default: '#061F33' }),
+  /** Blue icons, where blue isn't behind white. */
+  accent: '#0064B1',
+  /** A badge or button on a photo, under `eventText`. */
+  onPhoto: '#FFFFFF',
+  /** Over a blurred photo. Even on a black one, `text` and `eventText` keep 4.5:1. `textSecondary` doesn't. */
+  photoWash: 'rgba(255, 255, 255, 0.75)',
 } as const;
 
 export type ColorName = keyof typeof Colors;
 export type Palette = Record<ColorName, string>;
 
-/** Sheets over the night map (the developer's choice, Dec 25, 2026). Every other color stays. */
+/** Sheets, tabs and pages at night (the developer's choice, Dec 25 and 26, 2026). Every other color stays. */
 export const NightColors: Palette = {
   ...Colors,
   screen: Colors.nightMap,
@@ -85,6 +103,15 @@ export const NightColors: Palette = {
   secondaryButton: 'rgba(123, 175, 212, 0.22)',
   clearText: Colors.clearOnDark,
   errorText: Colors.dangerSoft,
+  eventText: '#DDB8E6',
+  eventSoft: '#43294F',
+  page: Colors.nightMap,
+  fill: '#1A3A56',
+  chosen: Colors.blue,
+  accent: Colors.blueOnDark,
+  onPhoto: '#1A3A56',
+  // The same, on a white photo.
+  photoWash: 'rgba(13, 32, 51, 0.82)',
 };
 
 /** The 3D campus and the city around it. Approved Dec 24, 2026. */

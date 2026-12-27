@@ -31,17 +31,18 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Whether the map shows its night look: after sunset on campus, whatever the phone's own theme is. */
+/** Whether the app shows its night look: after sunset on campus, whatever the phone's own theme is. */
 export const useNight = () => useSyncExternalStore(subscribe, () => night, () => night);
 
-/** Whether the dark map is on the screen, for what sits around it: the tab bar and the status bar. */
-export function useDarkMap() {
+/** Whether the screen in sight is dark, for what sits around it: the tab bar and the status bar. */
+export function useDarkScreen() {
   const [root, tab] = useSegments();
   const night = useNight();
   // Routes show on the street map, which stays light.
   const streets = Boolean(useTrip()?.streets);
-  const inSight = root === '(tabs)' ? tab === 'map' : isSheet(root);
-  return night && inSight && !streets;
+  if (isLightVeil(root)) return false;
+  const onMap = root === '(tabs)' ? tab === 'map' : isSheet(root);
+  return night && !(onMap && streets);
 }
 
 const SHEETS = ['building', 'directions', 'location', 'right-now', 'layers', 'condition', 'shuttle', 'search', 'start'];
@@ -50,6 +51,9 @@ if (Platform.OS === 'ios') SHEETS.push('report');
 
 /** The screens that lie over the map and take its day or night colors. */
 export const isSheet = (route: string) => SHEETS.includes(route);
+
+/** Android's report menu, which stays light at night. */
+export const isLightVeil = (route: string) => route === 'report' && !isSheet(route);
 
 /** Whether sheets show their night colors: when the map under them does, or is about to. */
 export function useDarkSheets() {

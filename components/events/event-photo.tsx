@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import POINTER from '@/assets/images/mavnavigate-pointer.svg';
-import { Colors } from '@/constants/theme';
+import { makeStyles } from '@/hooks/useColors';
 
 /** Fills its parent. Shows the app's mark when there's no photo or it doesn't load. */
 export function EventPhoto({ uri }: { uri: string | null }) {
+  const styles = useStyles();
   const [failed, setFailed] = useState(false);
   return (
     <View style={[StyleSheet.absoluteFill, styles.back]}>
@@ -25,7 +26,7 @@ export function EventPhoto({ uri }: { uri: string | null }) {
   );
 }
 
-const styles = StyleSheet.create({
-  back: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.soft },
+const useStyles = makeStyles((colors) => ({
+  back: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
   mark: { width: '36%', height: '36%' },
-});
+}));

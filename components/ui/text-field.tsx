@@ -1,6 +1,7 @@
 import { type ReactNode, type Ref } from 'react';
 import { Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
+import { NightColors } from '@/constants/theme';
 import { makeStyles, useColors } from '@/hooks/useColors';
 
 type Props = Omit<TextInputProps, 'style' | 'value'> & {
@@ -22,6 +23,7 @@ export function TextField({ label, hint, error, end, ...input }: Props) {
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.box, error && styles.wrong]}>
         <TextInput
+          keyboardAppearance={colors === NightColors ? 'dark' : 'light'}
           accessibilityLabel={label}
           placeholderTextColor={colors.textSecondary}
           style={styles.input}
