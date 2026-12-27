@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import { TabIcons, TabIconsFilled } from '@/components/ui/icon-font';
 import { ICONS, type IconName } from '@/components/ui/icon-names';
 import { Colors } from '@/constants/theme';
-import { useDarkMap } from '@/hooks/useNight';
+import { useDarkScreen } from '@/hooks/useNight';
 import { useMapPhase } from '@/lib/map-phase';
 import { useTrip } from '@/lib/trip';
 
@@ -28,7 +28,7 @@ export default function TabLayout() {
   // On Android the bar takes its space from the map, so it comes while the loading screen still covers that.
   const phase = useMapPhase();
   const loading = tab === 'map' && (android ? phase === 'loading' : phase !== 'ready');
-  const dark = useDarkMap();
+  const dark = useDarkScreen();
   const tint = dark ? Colors.blueOnDark : Colors.blue;
   const resting = android
     ? dark ? Colors.disabled : Colors.textSecondary

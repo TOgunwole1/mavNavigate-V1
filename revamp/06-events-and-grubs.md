@@ -36,6 +36,8 @@ The events calendar is called straight from the app, not through the gateway. Th
 
 ## Grubs
 
+**Changed Dec 26, 2026:** Grubs is now a guide to food on campus (places, hours, Directions), and deals come later. The deal rules below still hold for when they do.
+
 ### Screens
 
 | File | Screen |

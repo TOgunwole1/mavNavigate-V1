@@ -9,9 +9,9 @@ import 'react-native-reanimated';
 import { TamaguiProvider } from 'tamagui';
 
 import { iconFonts } from '@/components/ui/icon-font';
-import { Colors, NightColors } from '@/constants/theme';
-import { SheetColors } from '@/hooks/useColors';
-import { isSheet, useDarkMap, useDarkSheets } from '@/hooks/useNight';
+import { Colors, NightColors, type Palette } from '@/constants/theme';
+import { PageColors, SheetColors } from '@/hooks/useColors';
+import { isLightVeil, isSheet, useDarkScreen, useDarkSheets, useNight } from '@/hooks/useNight';
 import config from '../tamagui.config';
 
 // Prevent the splash screen from auto-hiding before the first screen is drawn.
@@ -46,21 +46,27 @@ const lowSheet = {
 const isFromMap = (params: object | undefined) =>
   params !== undefined && 'from' in params && params.from === 'map';
 
-const navigationTheme = {
+const navigationTheme = (colors: Palette) => ({
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    primary: Colors.blue,
-    background: Colors.screen,
-    card: Colors.surface,
-    text: Colors.text,
-    border: Colors.line,
+    primary: colors.accent,
+    background: colors.screen,
+    card: colors.fill,
+    text: colors.text,
+    border: colors.line,
   },
-};
+});
+const dayTheme = navigationTheme(Colors);
+const nightTheme = navigationTheme(NightColors);
+
+/** The tabs give themselves their colors: the map's differ from the others'. */
+const hasOwnColors = (route: string) => route === '(tabs)' || isLightVeil(route);
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(iconFonts);
-  const darkMap = useDarkMap();
+  const night = useNight();
+  const darkScreen = useDarkScreen();
   // Solid, not glass: text has to stay readable over any part of the map.
   const sheetBackground = (useDarkSheets() ? NightColors : Colors).screen;
   // A missing icon font must not keep the app closed.
@@ -74,17 +80,24 @@ export default function RootLayout() {
 
   return (
     <TamaguiProvider config={config} defaultTheme="light">
-      <ThemeProvider value={navigationTheme}>
+      <ThemeProvider value={night ? nightTheme : dayTheme}>
         <Stack
           screenOptions={({ route }) =>
             isSheet(route.name) ? { contentStyle: { backgroundColor: sheetBackground } } : {}
           }
           screenLayout={({ route, children }) =>
-            isSheet(route.name) ? <SheetColors>{children}</SheetColors> : <>{children}</>
+            isSheet(route.name) ? (
+              <SheetColors>{children}</SheetColors>
+            ) : hasOwnColors(route.name) ? (
+              <>{children}</>
+            ) : (
+              <PageColors>{children}</PageColors>
+            )
           }>
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="event/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="food/[id]" options={{ headerShown: false }} />
           <Stack.Screen
             name="building"
             options={{
@@ -144,7 +157,7 @@ export default function RootLayout() {
           <Stack.Screen name="search" options={fullSheet} />
           <Stack.Screen name="start" options={fullSheet} />
         </Stack>
-        <StatusBar style={darkMap ? 'light' : 'dark'} />
+        <StatusBar style={darkScreen ? 'light' : 'dark'} />
       </ThemeProvider>
     </TamaguiProvider>
   );
