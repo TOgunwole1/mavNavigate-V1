@@ -19,7 +19,7 @@ export function RouteCard({ trip }: { trip: Trip }) {
   const { from, to } = trip;
   const back = () => {
     selectBuilding({ id: to, center: false });
-    router.replace('/building');
+    router.replace({ pathname: '/building', params: { mode: trip.mode } });
   };
   return (
     <View style={[styles.card, { top: insets.top + 7 }]}>
