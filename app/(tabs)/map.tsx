@@ -17,12 +17,16 @@ import { Colors } from '@/constants/theme';
 import { useGuidance } from '@/hooks/useGuidance';
 import { useLayers } from '@/hooks/useLayers';
 import { useNight } from '@/hooks/useNight';
-import { useConditions } from '@/hooks/usePulse';
+import { useConditions, useShuttles } from '@/hooks/usePulse';
 import { readBuildings } from '@/lib/campus-model';
 import { setMapPhase, useMapPhase } from '@/lib/map-phase';
 import { selectBuilding, useSelection } from '@/lib/map-selection';
-import { toCoordinate } from '@/lib/campus-coordinates';
+import { toCoordinate, toGround } from '@/lib/campus-coordinates';
 import { hideMyPosition, showMyPosition, useMyPosition } from '@/lib/my-position';
+import { runningBuses } from '@/lib/pulse';
+import { simplify } from '@/lib/route-ribbon';
+import { useShuttleOnMap } from '@/lib/shuttle-on-map';
+import { isLight, stopRows } from '@/lib/shuttles';
 import { markersFor, type Marker } from '@/lib/reports';
 import { answerFor, placeOf, startOf, useTrip } from '@/lib/trip';
 
@@ -43,7 +47,7 @@ export default function MapScreen() {
     if (trip) return;
     // Ask what is on the screen. A selection alone doesn't prove it: if its sheet ever failed to
     // open, every later tap would do nothing.
-    const sheetOpen = root === 'building' || root === 'condition';
+    const sheetOpen = root === 'building' || root === 'condition' || root === 'shuttle';
     if (id === null) {
       if (sheetOpen) router.dismissTo('/map');
       else selectBuilding(null);
@@ -51,7 +55,7 @@ export default function MapScreen() {
     }
     selectBuilding({ id, center: false });
     // A sheet that's already open follows the selection by itself.
-    if (root === 'condition') router.replace('/building');
+    if (root === 'condition' || root === 'shuttle') router.replace('/building');
     else if (!sheetOpen) router.navigate('/building');
   };
 
@@ -67,12 +71,37 @@ export default function MapScreen() {
   const inSight = root !== '(tabs)' || tab === 'map';
   const position = useMyPosition(inSight);
 
+  const shuttleOnMap = useShuttleOnMap();
+  const shuttleLine = shuttleOnMap?.line;
+  const { data: shuttles } = useShuttles(inSight && shuttleOnMap !== null);
+  const shuttleGround = useMemo(
+    () =>
+      shuttleLine && {
+        line: simplify(
+          shuttleLine.points.map(([latitude, longitude]) => toGround({ latitude, longitude })),
+          Settings.pulse.shuttleOnMap.cornerCut
+        ),
+        stops: shuttleLine.stops.map(toGround),
+      },
+    [shuttleLine]
+  );
+  const shuttle = useMemo(() => {
+    if (!shuttleOnMap || !shuttleGround) return null;
+    const { id, color } = shuttleOnMap.route;
+    const live = shuttles?.routes.find((route) => route.id === id);
+    // A bus that went quiet isn't there any more.
+    const buses = live ? runningBuses(live).map(toGround) : [];
+    const [stop] = shuttleLine ? stopRows(shuttleLine.stops, live) : [];
+    const next = buses.length === 0 ? [] : stop?.time ? [buses[0], toGround(stop.stop)] : [buses[0]];
+    return { ...shuttleGround, buses, next, color, light: isLight(color) };
+  }, [shuttleGround, shuttleLine, shuttleOnMap, shuttles]);
+
   const { layers } = useLayers();
   const { data: conditions } = useConditions(inSight);
-  // A route or a chosen building has the map to itself, as in the approved screens.
+  // A route, a shuttle or a chosen building has the map to itself, as in the approved screens.
   const markers = useMemo(
-    () => (conditions && !trip && !selection ? markersFor(conditions, layers) : NO_MARKERS),
-    [conditions, layers, selection, trip]
+    () => (conditions && !trip && !selection && !shuttleOnMap ? markersFor(conditions, layers) : NO_MARKERS),
+    [conditions, layers, selection, shuttleOnMap, trip]
   );
 
   const answer = trip ? answerFor(trip) : undefined;
@@ -135,6 +164,7 @@ export default function MapScreen() {
         here={onCampus?.ground ?? null}
         centerHere={!trip && (onCampus?.center ?? false)}
         route={streets ? null : (ready?.line ?? null)}
+        shuttle={trip ? null : shuttle}
         following={progress !== null && !streets}
         bearing={progress?.bearing}
         onPick={onPick}

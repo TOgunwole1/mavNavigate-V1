@@ -48,7 +48,7 @@ export function MapControls({
   const [root] = useSegments();
   const selection = useSelection();
   // On iPhone these sheets cover part of the buttons, so the buttons step aside for them.
-  const covered = ios && (selection !== null || root === 'condition');
+  const covered = ios && (selection !== null || root === 'condition' || root === 'shuttle');
   return (
     <>
       <View pointerEvents="box-none" style={[styles.top, { top: insets.top + TOP_GAP }]}>

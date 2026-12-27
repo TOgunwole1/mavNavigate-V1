@@ -20,7 +20,6 @@ Things only the developer can decide or supply. Don't build any of these on a gu
 
 - Listing expiry and Renew (MK-11) are drawn but not in this build. Build or remove? (`12`)
 - Campus area filters (FR-25) are drawn on the Filter screen. Leave out? (`03`) Class schedule import (FR-26, FR-27) is wanted, later: `16`
-- What does the Weather alerts switch on the layers sheet show on the map? An alert has no place on it, and the Right now line already names it. The switch is left out until decided (`05`)
 - Which crossings does a driving route avoid: only confirmed ones, or also reported and likely ones? Until decided, none are sent, and the approved "Driving directions go around it" row is left out (`04`, `05`)
 - Where do people see the events they saved (EV-4)? (`06`)
 - Where will real food deals come from, and who approves them? (`06`)
@@ -119,6 +118,8 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 25, 2026 | Building sheet: no floor count. Walk, ride or drive is picked first (the picked one shows only its icon, animated), then a Directions button appears. The directions sheet no longer offers the three; Back changes the choice. This replaces the mode buttons on the approved `Place` and `Route` screens |
 | Dec 25, 2026 | "Loading map" covers the first load of the map. Search, Right now, Report, the map's buttons, markers and the tab bar appear only after the map has loaded, or when it fails |
 | Dec 24, 2026 | Class schedule import is a requirement, built later, on the phone only (`16`) |
+| Dec 25, 2026 | No Weather alerts switch on the layers sheet. Right now already shows the alerts |
+| Dec 25, 2026 | Shuttles: buses with an old position stay hidden, and only routes with a fresh position are listed as running |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
 | — | Aliases, not real names; personal details only in private chats |
 | — | Postgres for the social board in version 1 |

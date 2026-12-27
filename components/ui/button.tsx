@@ -10,6 +10,7 @@ type Props = {
   onPress: () => void;
   kind?: 'primary' | 'secondary' | 'report';
   icon?: IconName;
+  disabled?: boolean;
 };
 
 const LOOKS: Record<NonNullable<Props['kind']>, [back: ColorName, on: ColorName]> = {
@@ -18,18 +19,21 @@ const LOOKS: Record<NonNullable<Props['kind']>, [back: ColorName, on: ColorName]
   report: ['orange', 'onBright'],
 };
 
-export function Button({ label, onPress, kind = 'primary', icon }: Props) {
+export function Button({ label, onPress, kind = 'primary', icon, disabled = false }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const [back, color] = LOOKS[kind];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       android_ripple={{ color: colors.soft }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: colors[back] },
+        disabled && styles.disabled,
         pressed && Platform.OS !== 'android' && styles.pressed,
       ]}>
       {icon && <Icon name={icon} color={color} />}
@@ -51,5 +55,6 @@ const useStyles = makeStyles((colors) => ({
     gap: 10,
   },
   pressed: { opacity: 0.7 },
+  disabled: { opacity: 0.45 },
   label: { fontSize: 17, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
 }));

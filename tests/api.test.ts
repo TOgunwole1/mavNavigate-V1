@@ -65,11 +65,14 @@ for (const [name, error, kept] of [
   ['session_ended', new ApiError('session_ended', '', 401), false],
 ] as const) {
   test(`${name} ${kept ? 'keeps' : 'ends'} the session`, async () => {
+    const heard: string[] = [];
     const { session } = setup(async () => {
       throw error;
     });
+    session.whenRefused((refusal) => heard.push(refusal));
     await session.start(answer(1));
     await assert.rejects(session.accessToken('access-1'), code(error.code));
+    assert.deepEqual(heard, error.code === 'network_failed' ? [] : [error.code]);
     assert.equal(await session.isSignedIn(), kept);
   });
 }
