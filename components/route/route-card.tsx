@@ -7,6 +7,7 @@ import { Colors } from '@/constants/theme';
 import { BUILDINGS } from '@/lib/buildings';
 import { selectBuilding } from '@/lib/map-selection';
 import { milesText } from '@/lib/campus-coordinates';
+import { showShuttle } from '@/lib/shuttle-on-map';
 import type { Trip } from '@/lib/trip';
 
 export const buildingName = (id: number) =>
@@ -18,6 +19,11 @@ export function RouteCard({ trip }: { trip: Trip }) {
   const insets = useSafeAreaInsets();
   const { from, to } = trip;
   const back = () => {
+    if (typeof to !== 'number') {
+      void showShuttle(to.shuttle);
+      router.replace('/shuttle');
+      return;
+    }
     selectBuilding({ id: to, center: false });
     router.replace({ pathname: '/building', params: { mode: trip.mode } });
   };
@@ -36,7 +42,7 @@ export function RouteCard({ trip }: { trip: Trip }) {
           onPress={() => router.navigate('/start')}
         />
         <View style={styles.line} />
-        <Place label="To" name={buildingName(to)} onPress={() => router.navigate('/search')} />
+        <Place label="To" name={typeof to === 'number' ? buildingName(to) : to.name} onPress={() => router.navigate('/search')} />
       </View>
     </View>
   );

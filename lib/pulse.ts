@@ -65,7 +65,15 @@ export type Conditions = {
   highwayTraffic: Feed<HighwayIncident>;
 };
 
-export type Bus = { nextStop: string | null; minutes: number | null; stale: boolean };
+export type Bus = {
+  latitude: number;
+  longitude: number;
+  /** "At Lot 27" while the bus stands at that stop. */
+  nextStop: string | null;
+  minutes: number | null;
+  /** Its position is over 3 minutes old. */
+  stale: boolean;
+};
 export type Shuttle = {
   id: string;
   name: string;
@@ -200,24 +208,41 @@ export const SPOT_BUILDINGS: Record<string, string> = {
   'life-science': 'Life Sciences Building',
 };
 
+/** The buses with a position that is still true, the one that reaches its next stop first in front. */
+export const runningBuses = ({ buses }: Pick<Shuttle, 'buses'>) =>
+  buses
+    .filter(({ stale }) => !stale)
+    .sort((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity));
+
+export const minutesToStop = ({ minutes }: Bus) =>
+  minutes === null ? undefined : minutes < 1 ? 'Now' : `${Math.round(minutes)} min`;
+
+/** Where a bus is going, with `label` before the stop, or "At Lot 27" as the service says it. */
+export function nextStopText({ nextStop }: Bus, label: string): string {
+  if (nextStop === null) return 'Running';
+  return nextStop.startsWith('At ') ? nextStop : `${label}: ${nextStop}`;
+}
+
 export type ShuttleRow = { id: string; name: string; color: string; detail: string; time?: string };
 
-/** The routes running now. A bus that went quiet gives no time: its last one is no longer true. */
+/**
+ * The routes running now. The service calls a live route running while any bus reports, even a parked one
+ * with an old position, so a live route needs a bus with a fresh one.
+ */
 export function shuttleRows({ routes, source }: Shuttles): ShuttleRow[] {
   return routes
-    .filter(({ running }) => running)
+    .filter((route) => route.running && (source === 'posted' || runningBuses(route).length > 0))
     .map(({ id, name, color, schedule, buses }) => {
       const row = { id, name: name.replace(/ Route$/, ''), color };
       if (source === 'posted') return { ...row, detail: `${schedule ?? 'Running'} · Posted` };
-      const [next] = buses
-        .filter(({ stale, nextStop }) => !stale && nextStop !== null)
-        .sort((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity));
-      if (!next) return { ...row, detail: 'No recent position' };
-      const { minutes } = next;
-      const time = minutes === null ? undefined : minutes < 1 ? 'Now' : `${Math.round(minutes)} min`;
-      return { ...row, detail: `Next: ${next.nextStop}`, time };
+      const [next] = runningBuses({ buses });
+      return { ...row, detail: nextStopText(next, 'Next'), time: minutesToStop(next) };
     });
 }
+
+/** What the list says without rows. Old positions don't prove that nothing runs. */
+export const noShuttlesText = ({ routes }: Shuttles) =>
+  routes.some(({ running }) => running) ? 'No shuttle has a recent position.' : 'No shuttles are running now.';
 
 /** "2026-12-28" reads "Dec 28". */
 export const dayText = (date: string) =>

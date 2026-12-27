@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 
@@ -23,11 +23,12 @@ import {
   type Conditions,
   type StudySpot,
 } from '@/lib/pulse';
+import { showShuttle } from '@/lib/shuttle-on-map';
 
 const LISTS = {
   closures: { title: 'Closed paths', subtitle: 'Reported by students and official feeds' },
   study: { title: 'Study spots', subtitle: 'Tap one for directions' },
-  shuttles: { title: 'Shuttles', subtitle: 'The routes running now' },
+  shuttles: { title: 'Shuttles', subtitle: 'Tap a route to see it on the map' },
   weather: { title: 'Weather alerts', subtitle: 'From the National Weather Service' },
   roadWork: { title: 'City road work', subtitle: 'From the City of Arlington' },
   traffic: { title: 'Highway traffic', subtitle: 'From TxDOT, for I-30, I-20 and SH-360' },
@@ -38,7 +39,9 @@ type List = keyof typeof LISTS;
 export default function RightNowScreen() {
   const styles = useStyles();
   const router = useRouter();
-  const [list, setList] = useState<List | null>(null);
+  /** The list to open with, when coming back to it. */
+  const params = useLocalSearchParams<{ list?: List }>();
+  const [list, setList] = useState<List | null>(params.list ?? null);
   const { status, data, now, retry } = useConditions();
 
   // On Android, Back leaves a list before it closes the sheet.
@@ -69,7 +72,12 @@ export default function RightNowScreen() {
   return (
     <Sheet title={title} subtitle={subtitle} onBack={list ? () => setList(null) : undefined} onClose={close}>
       {list === 'shuttles' ? (
-        <ShuttleList />
+        <ShuttleList
+          onOpen={(route) => {
+            void showShuttle(route);
+            router.replace('/shuttle');
+          }}
+        />
       ) : !data ? (
         status === 'loading' ? (
           <Note>Checking…</Note>
