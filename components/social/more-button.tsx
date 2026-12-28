@@ -19,7 +19,7 @@ const DELETE = {
   comment: { title: 'Delete this comment?', body: 'Its replies go too. This can’t be undone.' },
 };
 
-/** The three dots on a post, a comment, a profile and a chat. */
+/** The three dots on a post, a comment and a profile. A chat has `ChatMenu`. */
 export function MoreButton({ kind, id, author, onDelete }: Props) {
   const colors = useColors();
   const styles = useStyles();

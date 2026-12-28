@@ -31,6 +31,9 @@ export const hideItem = (kind: Kind, id: number) =>
 export const hideStudent = (studentId: number) =>
   set({ ...hidden, students: new Set(hidden.students).add(studentId) });
 
+export const hideChat = (chatId: number, at: string | null) =>
+  set({ ...hidden, chats: new Map(hidden.chats).set(chatId, { at }) });
+
 export function showStudent(studentId: number) {
   const students = new Set(hidden.students);
   students.delete(studentId);

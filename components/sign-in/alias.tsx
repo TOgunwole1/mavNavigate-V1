@@ -8,39 +8,30 @@ import { makeStyles } from '@/hooks/useColors';
 import { useSubmit } from '@/hooks/useSubmit';
 import { saveAlias } from '@/lib/account';
 
-type Props = {
-  /** The alias being changed. Without one, this is the last question at sign-up. */
-  saved?: string | null;
-  onClose: () => void;
-};
-
-export function AliasStep({ saved = null, onClose }: Props) {
+/** The last question at sign-up. Edit profile changes it later. */
+export function AliasStep({ onClose }: { onClose: () => void }) {
   const styles = useStyles();
-  const field = useAlias(saved);
+  const field = useAlias(null);
   const { busy, error, submit, clearError } = useSubmit();
 
   const finish = async () => {
     if (!field.canSave) return;
     // At sign-up the account is now ready, which closes the screen.
-    if ((await submit(() => saveAlias(field.alias))) && saved !== null) onClose();
+    await submit(() => saveAlias(field.alias));
   };
   return (
     <FormPage
-      title={saved === null ? 'Choose an alias' : 'Change alias'}
-      intro={
-        saved === null
-          ? 'This is the name other students see. It doesn’t have to be anything like your real one.'
-          : 'This is the name other students see. Your posts and comments will show the new one.'
-      }
-      leave={saved === null ? 'close' : 'back'}
+      title="Choose an alias"
+      intro="This is the name other students see. It doesn’t have to be anything like your real one."
+      leave="close"
       onLeave={onClose}
-      footer={<Button label={saved === null ? 'Finish' : 'Save'} disabled={busy || !field.canSave} onPress={finish} />}>
+      footer={<Button label="Finish" disabled={busy || !field.canSave} onPress={finish} />}>
       <View style={styles.avatar}>
         <Avatar alias={field.alias} size={92} />
       </View>
       <AliasField
         field={field}
-        saved={saved}
+        saved={null}
         hint="3 to 30 letters, numbers and hyphens."
         error={error}
         onEdit={clearError}

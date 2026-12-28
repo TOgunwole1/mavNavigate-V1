@@ -1,18 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Keyboard, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { FormPage } from '@/components/form-page';
 import { MembersOnly } from '@/components/members-only';
-import { Rows } from '@/components/pulse/sheet';
 import { AliasField, useAlias } from '@/components/sign-in/alias-field';
 import { FitPhoto } from '@/components/social/fit-photo';
 import { ListState } from '@/components/social/list-state';
 import { PhotoMenu } from '@/components/social/photo-menu';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import type { IconName } from '@/components/ui/icon-names';
 import { TextField } from '@/components/ui/text-field';
 import { Settings } from '@/constants/settings';
 import { makeStyles, useColors } from '@/hooks/useColors';
@@ -26,11 +24,6 @@ import { choosePhotos, cutPhoto, openPhoto, type OpenPhoto, type Photo } from '@
 import type { MyProfile } from '@/lib/social';
 
 const MOST = Settings.social.aboutMost;
-
-const AUDIENCES: { visibleTo: MyProfile['visibleTo']; label: string; icon: IconName }[] = [
-  { visibleTo: 'students', label: 'All students', icon: 'public' },
-  { visibleTo: 'connections', label: 'My connections only', icon: 'social' },
-];
 
 const photoFailed = 'That photo couldn’t be opened. Choose another.';
 
@@ -75,7 +68,6 @@ function Form({ profile, onClose }: { profile: MyProfile; onClose: () => void })
   const saved = useMyAccount()?.alias ?? null;
   const field = useAlias(saved);
   const [about, setAbout] = useState(profile.about ?? '');
-  const [visibleTo, setVisibleTo] = useState(profile.visibleTo);
   const [aliasError, setAliasError] = useState<string | null>(null);
   const { busy, error, submit, clearError } = useSubmit(failure);
   /** What Save does to the photo: a new one, null to remove it, or nothing. */
@@ -130,7 +122,7 @@ function Form({ profile, onClose }: { profile: MyProfile; onClose: () => void })
         // Not again, if the rest fails and Save is pressed once more.
         setChange(undefined);
       }
-      await saveMyProfile(about, visibleTo);
+      await saveMyProfile(about);
     });
     if (worked) onClose();
   };
@@ -196,34 +188,7 @@ function Form({ profile, onClose }: { profile: MyProfile; onClose: () => void })
             scrollEnabled={false}
             onChangeText={setAbout}
           />
-          <View accessibilityRole="radiogroup" accessibilityLabel="Who can see your details?">
-            <Text style={styles.label}>Who can see your details?</Text>
-            <Rows>
-              {AUDIENCES.map(({ visibleTo: audience, label, icon }, index) => {
-                const chosen = audience === visibleTo;
-                return (
-                  <Pressable
-                    key={audience}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: chosen }}
-                    disabled={busy}
-                    android_ripple={{ color: colors.soft }}
-                    onPress={() => setVisibleTo(audience)}
-                    style={({ pressed }) => [
-                      styles.audience,
-                      index > 0 && styles.divided,
-                      pressed && Platform.OS !== 'android' && styles.pressed,
-                    ]}>
-                    <View style={styles.circle}>
-                      <Icon name={icon} size={22} color="heading" />
-                    </View>
-                    <Text style={styles.name}>{label}</Text>
-                    {chosen ? <Icon name="clear" size={26} color="accent" filled /> : <View style={styles.open} />}
-                  </Pressable>
-                );
-              })}
-            </Rows>
-          </View>
+          <Text style={styles.note}>Every student can see your alias, photo and About you.</Text>
         </FormPage>
       </View>
       {menu && (
@@ -268,18 +233,6 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.blue,
   },
   photoText: { fontSize: 16, fontWeight: '600', color: colors.accent },
-  label: { marginHorizontal: 4, marginBottom: 8, fontSize: 16, fontWeight: '700', color: colors.text },
-  audience: { minHeight: 64, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  divided: { borderTopWidth: 1, borderTopColor: colors.line },
+  note: { marginHorizontal: 4, fontSize: 14, lineHeight: 20, color: colors.textSecondary },
   pressed: { opacity: 0.6 },
-  circle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.tint,
-  },
-  name: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text },
-  open: { width: 23, height: 23, margin: 1.5, borderRadius: 12, borderWidth: 2, borderColor: colors.textSecondary },
 }));

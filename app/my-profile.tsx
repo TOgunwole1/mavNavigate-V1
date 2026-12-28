@@ -115,9 +115,6 @@ function Mine() {
                 </Text>
                 {profile.hidden && <Text style={styles.hidden}>Reported by students · Hidden</Text>}
                 {profile.about && <Text style={styles.words}>{profile.about}</Text>}
-                <Text style={styles.note}>
-                  {profile.visibleTo === 'students' ? 'Visible to all students' : 'Visible to connections only'}
-                </Text>
               </View>
               <View style={styles.actions}>
                 <Button label="Edit profile" kind="secondary" onPress={() => router.navigate('/edit-profile')} />

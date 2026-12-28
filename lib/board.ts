@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { failureText } from '@/lib/account';
 import { hideItem } from '@/lib/hidden';
+import { chatRemoved } from '@/lib/unread';
 import {
   addPage,
   createLikes,
@@ -161,7 +162,8 @@ export async function report(kind: Kind, id: number, reason: Reason) {
     // It went away while the sheet was open, which is what the student wanted.
     if (!(error instanceof ApiError && error.status === 404 && error.code.endsWith('_not_found'))) throw error;
   });
-  hideItem(kind, id);
+  if (kind === 'chat') chatRemoved(id);
+  else hideItem(kind, id);
 }
 
 /** What to show for a failed request. */

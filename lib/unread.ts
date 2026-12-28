@@ -2,13 +2,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 import { api } from '@/lib/api';
-import { CHATS, getMessages } from '@/lib/chats';
+import { CHAT_REQUESTS, CHATS, getMessages } from '@/lib/chats';
+import { hideChat } from '@/lib/hidden';
 import {
   isGone,
+  isNewRequest,
   isUnread,
   newestAt,
   NOTHING_READ,
   type Chat,
+  type ChatRequest,
   type Hidden,
   type Message,
   type Page,
@@ -29,9 +32,11 @@ type Latest = {
   at: string;
   message: Message | null;
 };
-type State = { latest: Readonly<Record<number, Latest>>; marks: ReadMarks };
+/** Message requests waiting for an answer, without their words. */
+type Waiting = { studentId: number; sentAt: string };
+type State = { latest: Readonly<Record<number, Latest>>; waiting: readonly Waiting[]; marks: ReadMarks };
 
-const EMPTY: State = { latest: {}, marks: NOTHING_READ };
+const EMPTY: State = { latest: {}, waiting: [], marks: NOTHING_READ };
 let state = EMPTY;
 let loading: Promise<void> | undefined;
 /** Counts sign-outs, so an answer about an earlier student is dropped. */
@@ -98,8 +103,26 @@ export async function lookAt(chats: Chat[]) {
 /** For the dot on Social: looks at the most recent chats. */
 export async function checkChats() {
   const at = visit;
-  const page = await api<Page<Chat>>(CHATS, { auth: true }).catch(() => null);
+  const [page, requests] = await Promise.all([
+    api<Page<Chat>>(CHATS, { auth: true }).catch(() => null),
+    api<Page<ChatRequest>>(CHAT_REQUESTS, { auth: true }).catch(() => null),
+  ]);
+  if (requests && at === visit) setWaiting(requests.items);
   if (page && at === visit) await lookAt(page.items);
+}
+
+const setWaiting = (requests: ChatRequest[]) =>
+  set({ ...state, waiting: requests.map(({ other, sentAt }) => ({ studentId: other.studentId, sentAt })) });
+
+/** The student has these in front of them, so the dot on Social goes. */
+export async function seeRequests(requests: ChatRequest[]) {
+  const at = visit;
+  await load();
+  if (at !== visit) return;
+  setWaiting(requests);
+  const unseen = requests.filter((request) => isNewRequest(request, state.marks));
+  if (unseen.length > 0)
+    setMarks({ ...state.marks, requests: unseen.reduce((a, b) => (Date.parse(a.sentAt) > Date.parse(b.sentAt) ? a : b)).sentAt });
 }
 
 /** `message` is the newest one on the screen of an open chat. */
@@ -114,10 +137,17 @@ export async function markRead(chatId: number, studentId: number, message: Messa
     setMarks({ ...state.marks, chats: { ...state.marks.chats, [chatId]: message.messageId } });
 }
 
+/** Once a chat was deleted or reported. Its old message must not show if a new one brings it back. */
+export function chatRemoved(chatId: number) {
+  const { [chatId]: removed, ...latest } = state.latest;
+  set({ ...state, latest });
+  hideChat(chatId, removed?.at ?? null);
+}
+
 /** Forgets the messages. What was read stays, for a student who only has to confirm their email again. */
 export function clearLatest() {
   visit++;
-  set({ ...state, latest: {} });
+  set({ ...state, latest: {}, waiting: [] });
 }
 
 /** For when the student signs out: the next one may be someone else. */
@@ -140,8 +170,11 @@ export function useLatest() {
 }
 
 export function useAnyUnread(hidden: Hidden) {
-  const { latest, marks } = useUnread();
-  return Object.entries(latest).some(
-    ([chatId, { studentId, message }]) => !isGone(hidden, studentId) && isUnread(Number(chatId), message, marks)
+  const { latest, waiting, marks } = useUnread();
+  return (
+    waiting.some((request) => !isGone(hidden, request.studentId) && isNewRequest(request, marks)) ||
+    Object.entries(latest).some(
+      ([chatId, { studentId, message }]) => !isGone(hidden, studentId) && isUnread(Number(chatId), message, marks)
+    )
   );
 }

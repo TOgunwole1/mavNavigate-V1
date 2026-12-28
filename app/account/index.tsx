@@ -45,12 +45,6 @@ export default function AccountScreen() {
       <Section title="Your account">
         <Row
           first
-          icon={{ name: 'profile' }}
-          title="Alias"
-          lines={['The name other students see']}
-          onPress={() => router.navigate('/account/alias')}
-        />
-        <Row
           icon={{ name: 'event' }}
           title="Graduation"
           lines={graduation ? [`${semesterName(graduation.semester)} ${graduation.year}`] : []}

@@ -42,12 +42,11 @@ function Profile({ studentId }: { studentId: number }) {
   const now = useMinute();
   const [found, setFound] = useState<Found>({ status: 'loading' });
   const student = found.status === 'ready' ? found.student : null;
-  const posts = usePages<FeedItem>(student?.detailsVisible ? postsOf(studentId) : null);
+  const posts = usePages<FeedItem>(student ? postsOf(studentId) : null);
 
   const hidden = useHidden();
   const gone = isGone(hidden, studentId);
-  // None once their details are hidden, even if some had loaded.
-  const shown = student?.detailsVisible ? posts.items.filter(({ postId }) => !isHidden(hidden, 'post', postId)) : [];
+  const shown = posts.items.filter(({ postId }) => !isHidden(hidden, 'post', postId));
   // Blocked or reported, once the sheet is closed.
   useFocusEffect(
     useCallback(() => {
@@ -125,7 +124,6 @@ function Profile({ studentId }: { studentId: number }) {
                   <Text style={styles.status}>{CONNECTION_TEXT[student.connection]}</Text>
                 )}
                 {student.about && <Text style={styles.words}>{student.about}</Text>}
-                {!student.detailsVisible && <Text style={styles.status}>Visible to connections only</Text>}
               </View>
               <Actions student={student} onChanged={load} />
               {shown.length > 0 && (
@@ -136,9 +134,9 @@ function Profile({ studentId }: { studentId: number }) {
             </>
           }
           ListEmptyComponent={
-            student.detailsVisible && posts.status === 'loading' ? (
+            posts.status === 'loading' ? (
               <ActivityIndicator accessibilityLabel="Loading" color={colors.accent} style={styles.more} />
-            ) : student.detailsVisible && posts.status === 'failed' ? (
+            ) : posts.status === 'failed' ? (
               <View style={styles.more}>
                 <Text accessibilityRole="alert" style={styles.status}>
                   Posts didn’t load.
@@ -164,7 +162,7 @@ function Actions({ student, onChanged }: { student: Student; onChanged: () => Pr
   const styles = useStyles();
   const router = useRouter();
   const { busy, error, submit } = useSubmit(socialFailure);
-  const { studentId, alias, connection } = student;
+  const { studentId, alias, connection, chat } = student;
 
   /** Whatever the answer, the profile then says how things stand: they may have asked at the same moment. */
   const change = async (work: () => Promise<unknown>) => {
@@ -177,13 +175,44 @@ function Actions({ student, onChanged }: { student: Student; onChanged: () => Pr
       { text: 'End connection', style: 'destructive', onPress: () => void change(() => removeConnection(studentId)) },
     ]);
 
+  /** Before they're connected: a first message, or the chat it opened. Connecting is another way in. */
+  const toChat = () => {
+    if (chat?.chatId) router.navigate(`/chat/${chat.chatId}`);
+  };
+  // Their request to connect waits for an answer, so that stands out.
+  const kind = connection === 'received' ? 'secondary' : 'primary';
+  const message =
+    connection === 'connected' || !chat ? null : chat.state === 'none' ? (
+      <Button
+        label="Message"
+        icon="chat"
+        kind={kind}
+        disabled={busy}
+        onPress={() => router.navigate(`/message/${studentId}`)}
+      />
+    ) : chat.state === 'sent' ? (
+      <Button label="Request sent" icon="time" kind="secondary" disabled={busy} onPress={toChat} />
+    ) : chat.state === 'received' ? (
+      <Button label="Open request" icon="chat" kind={kind} disabled={busy} onPress={toChat} />
+    ) : chat.state === 'open' ? (
+      <Button label="Chat" icon="chat" kind={kind} disabled={busy} onPress={toChat} />
+    ) : null;
+
   if (connection === 'self') return null;
   return (
     <View style={styles.actions}>
       <View style={styles.buttons}>
+        {connection !== 'received' && message && <View style={styles.half}>{message}</View>}
         {connection === 'none' && (
           <View style={styles.half}>
-            <Button label="Connect" icon="connect" disabled={busy} onPress={() => void change(() => connect(studentId))} />
+            <Button
+              label="Connect"
+              // Only one of the two stands out.
+              kind={message ? 'secondary' : 'primary'}
+              icon={message ? undefined : 'connect'}
+              disabled={busy}
+              onPress={() => void change(() => connect(studentId))}
+            />
           </View>
         )}
         {connection === 'sent' && (
@@ -232,6 +261,8 @@ function Actions({ student, onChanged }: { student: Student; onChanged: () => Pr
           </>
         )}
       </View>
+      {/* Beside Accept and Decline there's no room. */}
+      {connection === 'received' && message}
       {error && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

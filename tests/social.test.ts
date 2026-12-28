@@ -21,6 +21,9 @@ import {
   startsAfterPause,
   withoutHidden,
   NOTHING_HIDDEN,
+  NOTHING_READ,
+  isNewRequest,
+  isChatRemoved,
   isUnread,
   newestAt,
   previewText,
@@ -200,7 +203,7 @@ test('the time shows on the first message and after a pause', () => {
 test('hiding a comment, a reply or a student takes them off the list and the count', () => {
   const replies = [reply(2), { ...reply(3), author: { studentId: 9, alias: 'loud-tuba' } }];
   const comments = [comment(1, replies, 5), comment(4)];
-  const hide = (items: string[], students: number[] = []) => ({ items: new Set(items), students: new Set(students) });
+  const hide = (items: string[], students: number[] = []) => ({ ...NOTHING_HIDDEN, items: new Set(items), students: new Set(students) });
   assert.deepEqual(withoutHidden(comments, NOTHING_HIDDEN), comments);
   assert.deepEqual(ids(withoutHidden(comments, hide(['comment:4']))), [1]);
   const [first] = withoutHidden(comments, hide(['comment:2'], [9]));
@@ -209,12 +212,26 @@ test('hiding a comment, a reply or a student takes them off the list and the cou
 });
 
 test('a post is hidden by itself, with its blocked author, or with a reported profile', () => {
-  const hidden = { items: new Set(['post:1', 'profile:8']), students: new Set([9]) };
+  const hidden = { ...NOTHING_HIDDEN, items: new Set(['post:1', 'profile:8']), students: new Set([9]) };
   assert.equal(isHidden(hidden, 'post', 1, 7), true);
   assert.equal(isHidden(hidden, 'comment', 1, 7), false);
   assert.equal(isHidden(hidden, 'post', 2, 8), true);
   assert.equal(isHidden(hidden, 'post', 2, 9), true);
   assert.equal(isHidden(hidden, 'post', 2, 7), false);
+});
+
+test('a deleted chat stays away until there is a newer message', () => {
+  const hidden = {
+    ...NOTHING_HIDDEN,
+    chats: new Map([
+      [1, { at: '2026-12-28T10:00:00.5Z' }],
+      [2, { at: null }],
+    ]),
+  };
+  assert.equal(isChatRemoved(hidden, 1, '2026-12-28T10:00:00.5Z'), true);
+  assert.equal(isChatRemoved(hidden, 1, '2026-12-28T10:00:01Z'), false);
+  assert.equal(isChatRemoved(hidden, 2, '2026-12-28T10:00:00Z'), false);
+  assert.equal(isChatRemoved(hidden, 3, '2026-12-28T10:00:00Z'), false);
 });
 
 test('connections are summed up with the requests that wait', () => {
@@ -234,7 +251,7 @@ test('a search waits for two letters and ignores extra spaces', () => {
 test('only a message from the other student, after the last one seen, is unread', () => {
   const from = (messageId: number, mine: boolean, sentAt: string) => ({ messageId, mine, body: 'Hi', sentAt });
   const since = newestAt([{ lastMessageAt: '2026-12-01T10:00:00.123456Z' }, { lastMessageAt: '2026-11-01T10:00:00Z' }]);
-  const marks = { since, chats: { 7: 50 } };
+  const marks = { ...NOTHING_READ, since, chats: { 7: 50 } };
   assert.equal(isUnread(7, from(51, false, '2026-12-02T10:00:00Z'), marks), true);
   assert.equal(isUnread(7, from(50, false, '2026-12-02T10:00:00Z'), marks), false);
   assert.equal(isUnread(7, from(51, true, '2026-12-02T10:00:00Z'), marks), false);
@@ -242,8 +259,15 @@ test('only a message from the other student, after the last one seen, is unread'
   assert.equal(isUnread(8, from(40, false, '2026-12-01T10:00:00.123456Z'), marks), false);
   assert.equal(isUnread(8, from(60, false, '2026-12-02T10:00:00Z'), marks), true);
   assert.equal(isUnread(8, null, marks), false);
-  assert.equal(isUnread(8, from(60, false, '2026-12-02T10:00:00Z'), { since: null, chats: {} }), false);
+  assert.equal(isUnread(8, from(60, false, '2026-12-02T10:00:00Z'), NOTHING_READ), false);
   assert.equal(newestAt([]), '1970-01-01T00:00:00.000Z');
+});
+
+test('a message request is new until the list was seen', () => {
+  const request = { sentAt: '2026-12-28T10:00:00.5Z' };
+  assert.equal(isNewRequest(request, NOTHING_READ), true);
+  assert.equal(isNewRequest(request, { ...NOTHING_READ, requests: '2026-12-28T10:00:00Z' }), true);
+  assert.equal(isNewRequest(request, { ...NOTHING_READ, requests: request.sentAt }), false);
 });
 
 test('a preview is one line and says when it is mine', () => {
