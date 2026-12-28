@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/avatar';
+import { Avatar, MyAvatar } from '@/components/avatar';
 import { Icon } from '@/components/ui/icon';
 import type { IconName } from '@/components/ui/icon-names';
 import { makeStyles, useColors } from '@/hooks/useColors';
@@ -39,7 +39,11 @@ export function Byline({ author, postedAt, now, mine, hidden, visibleTo, onPress
         disabled={!onPress}
         onPress={onPress}
         style={styles.byline}>
-        <Avatar alias={author.alias} size={32} studentId={mine ? undefined : author.studentId} />
+        {mine ? (
+          <MyAvatar alias={author.alias} size={32} photo={author.photo} />
+        ) : (
+          <Avatar alias={author.alias} size={32} studentId={author.studentId} photo={author.photo} />
+        )}
         <Text numberOfLines={1} style={styles.when}>
           <Text style={styles.alias}>{author.alias}</Text> · {agoText(postedAt, now)}
         </Text>

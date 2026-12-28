@@ -127,6 +127,7 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 27, 2026 | Unread chats are worked out on the phone, with no change to the service: a dot and a preview in Chats, and a plain dot on Social's chat button. So they don't match across devices, and there is no "Seen" |
 | Dec 27, 2026 | `expo-image-picker` and `expo-image-manipulator` added, for photos on posts and listings |
 | Dec 28, 2026 | Walking times on a post and in Add a location are estimated on the phone: the straight line times 1.35, at 5.1 km/h. Against 24 real routes they were within 1 minute on average, and 2 at most. Whether search results get them too is still open |
+| Dec 28, 2026 | Students can add a profile photo, seen by every student whatever "Who can see your details?" says. This replaces "profiles have none" (Dec 17). It needed a change in Social, which the developer approved. The approved screens are in the developer's mockup |
 | Dec 26, 2026 | Account: the rows' icons have no circle behind them. Edit profile, My profile and Add a location keep their circles |
 | Dec 25, 2026 | Shuttles: buses with an old position stay hidden, and only routes with a fresh position are listed as running |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |

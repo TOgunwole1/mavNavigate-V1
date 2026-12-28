@@ -35,6 +35,14 @@ export const Settings = {
   },
   /** The services' own limits for a post or a listing, in photos and bytes. */
   photos: { most: 4, fullMost: 200 * 1024, thumbMost: 20 * 1024 },
+  /** Profile photos, which are square. The gateway refuses more than 64 KB for both files together. */
+  profilePhoto: {
+    fullMost: 44 * 1024,
+    thumbMost: 12 * 1024,
+    /** The thumbnail is sharp in circles up to this many points wide. */
+    thumbUpTo: 48,
+    zoomMost: 3,
+  },
   signIn: {
     /** The service allows 5 codes an hour for each address. */
     newCodeAfterMs: 30_000,

@@ -1,4 +1,8 @@
-export type Author = { studentId: number; alias: string };
+/** Paths on the gateway, which need the student's token. They change with the photo. */
+export type PhotoLinks = { thumbUrl: string; fullUrl: string };
+
+/** `photo`: null without one. Missing from a Social service that doesn't have profile photos yet. */
+export type Author = { studentId: number; alias: string; photo?: PhotoLinks | null };
 
 /** One post in the feed. `photos` are thumbnails, which need the student's token. */
 export type FeedItem = {
@@ -39,6 +43,7 @@ export type MyProfile = {
   about: string | null;
   visibleTo: Post['visibleTo'];
   hidden: boolean;
+  photo?: PhotoLinks | null;
 };
 
 export type Reply = {

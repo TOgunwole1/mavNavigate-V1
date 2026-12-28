@@ -87,7 +87,7 @@ function Connections({ forChat }: { forChat: boolean }) {
                   <View key={student.studentId} style={index > 0 && styles.divided}>
                     <Row
                       first
-                      start={<Avatar alias={student.alias} size={44} studentId={student.studentId} />}
+                      start={<Avatar alias={student.alias} size={44} studentId={student.studentId} photo={student.photo} />}
                       title={student.alias}
                       lines={['Wants to connect']}
                       onPress={() => router.navigate(`/student/${student.studentId}`)}
@@ -131,7 +131,7 @@ function Connections({ forChat }: { forChat: boolean }) {
                     key={student.studentId}
                     first={index === 0}
                     arrow
-                    start={<Avatar alias={student.alias} size={44} studentId={student.studentId} />}
+                    start={<Avatar alias={student.alias} size={44} studentId={student.studentId} photo={student.photo} />}
                     title={student.alias}
                     onPress={() => {
                       if (!forChat) router.navigate(`/student/${student.studentId}`);

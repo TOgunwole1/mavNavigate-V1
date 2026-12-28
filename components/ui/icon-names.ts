@@ -55,6 +55,8 @@ export const ICONS = {
   stepFree: { ios: 'figure.roll', android: 0xe914 }, // accessible
   weatherAlert: { ios: 'cloud.bolt.fill', android: 0xebdb }, // thunderstorm
   profile: { ios: 'person.crop.circle', android: 0xe853 }, // account_circle
+  edit: { ios: 'pencil', android: 0xf097 }, // edit
+  delete: { ios: 'trash', android: 0xe92e }, // delete
   settings: { ios: 'gearshape', android: 0xe8b8 }, // settings
 } as const satisfies Record<string, IconEntry>;
 

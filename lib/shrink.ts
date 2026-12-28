@@ -20,6 +20,19 @@ export const THUMB: Step[] = [
   { side: 120, quality: 0.2 },
 ];
 
+/** A profile photo, which is square. It's never shown larger than about 280 pixels. */
+export const AVATAR: Step[] = [
+  { side: 400, quality: 0.75 },
+  { side: 400, quality: 0.55 },
+  { side: 320, quality: 0.45 },
+  { side: 280, quality: 0.3 },
+];
+export const AVATAR_THUMB: Step[] = [
+  { side: 150, quality: 0.7 },
+  { side: 150, quality: 0.5 },
+  { side: 132, quality: 0.35 },
+];
+
 /** The size to save at. A photo is never enlarged. */
 export function fit(width: number, height: number, side: number) {
   const scale = Math.min(1, side / Math.max(width, height));

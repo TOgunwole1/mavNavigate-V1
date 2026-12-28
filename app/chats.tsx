@@ -67,7 +67,7 @@ function Chats() {
                 <Row
                   key={chatId}
                   first={index === 0}
-                  start={<Avatar alias={other.alias} size={44} studentId={other.studentId} />}
+                  start={<Avatar alias={other.alias} size={44} studentId={other.studentId} photo={other.photo} />}
                   title={other.alias}
                   end={
                     <View style={styles.end}>

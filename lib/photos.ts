@@ -3,7 +3,8 @@ import { launchImageLibraryAsync } from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 import { Settings } from '@/constants/settings';
-import { bytesOf, fit, FULL, shrink, THUMB, type Saved, type Step } from '@/lib/shrink';
+import { cutOut, type Fit, type Size } from '@/lib/photo-fit';
+import { AVATAR, AVATAR_THUMB, bytesOf, fit, FULL, shrink, THUMB, type Saved, type Step } from '@/lib/shrink';
 
 /** Ready to send: turned the right way up, small enough, and without the location or camera data. */
 export type Photo = { id: string; uri: string; full: Uint8Array; thumb: Uint8Array };
@@ -32,6 +33,37 @@ async function prepare(uri: string): Promise<Photo | null> {
     const full = await shrink(FULL, fullMost, saver(image));
     const thumb = await shrink(THUMB, thumbMost, saver(image));
     return full && thumb && { id: `${++made}`, uri: full.uri, full: full.bytes, thumb: thumb.bytes };
+  } finally {
+    image.release();
+    context.release();
+  }
+}
+
+/** A photo to be fitted in the profile circle: turned the right way up, and small enough to move around. */
+export type OpenPhoto = Size & { uri: string };
+
+export async function openPhoto(uri: string): Promise<OpenPhoto> {
+  const context = ImageManipulator.manipulate(uri);
+  const image = await context.renderAsync();
+  try {
+    const size = fit(image.width, image.height, FULL[0].side);
+    const { uri: saved } = await saver(image)({ side: FULL[0].side, quality: 0.9 });
+    return { ...size, uri: saved };
+  } finally {
+    image.release();
+    context.release();
+  }
+}
+
+/** Cuts out the square around the circle and makes it ready to send. */
+export async function cutPhoto(photo: OpenPhoto, chosen: Fit, circle: number): Promise<Photo> {
+  const context = ImageManipulator.manipulate(photo.uri).crop(cutOut(chosen, photo, circle));
+  const image = await context.renderAsync();
+  try {
+    const full = await shrink(AVATAR, Settings.profilePhoto.fullMost, saver(image));
+    const thumb = await shrink(AVATAR_THUMB, Settings.profilePhoto.thumbMost, saver(image));
+    if (!full || !thumb) throw new Error('photo_too_large');
+    return { id: `${++made}`, uri: full.uri, full: full.bytes, thumb: thumb.bytes };
   } finally {
     image.release();
     context.release();
@@ -70,6 +102,13 @@ const filePart = (name: string, bytes: Uint8Array) =>
   (Platform.OS === 'web'
     ? new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })
     : { name, type: 'image/jpeg', bytes: async () => bytes }) as Blob;
+
+export function profilePhotoForm({ full, thumb }: Photo) {
+  const form = new FormData();
+  form.append('photo', filePart('photo.jpg', full));
+  form.append('thumbnail', filePart('thumbnail.jpg', thumb));
+  return form;
+}
 
 /** The service pairs photos and thumbnails by their order. */
 export function addToForm(form: FormData, photos: Photo[]) {

@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/avatar';
+import { Avatar, MyAvatar } from '@/components/avatar';
 import { MoreButton } from '@/components/social/more-button';
 import { Icon } from '@/components/ui/icon';
 import { makeStyles } from '@/hooks/useColors';
@@ -46,7 +46,11 @@ function Entry({ item, parentId, post, now, onLike, onReply, onDelete }: Shared 
   const byAuthor = mine ? post.mine : author.studentId === post.author.studentId;
   return (
     <View style={styles.entry}>
-      <Avatar alias={author.alias} size={30} studentId={mine ? undefined : author.studentId} />
+      {mine ? (
+        <MyAvatar alias={author.alias} size={30} photo={author.photo} />
+      ) : (
+        <Avatar alias={author.alias} size={30} studentId={author.studentId} photo={author.photo} />
+      )}
       <View style={styles.words}>
         <Text style={styles.when}>
           <Text style={styles.alias}>{author.alias}</Text>

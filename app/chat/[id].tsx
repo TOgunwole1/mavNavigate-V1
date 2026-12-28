@@ -67,7 +67,7 @@ function ChatPage({ chatId }: { chatId: number }) {
             accessibilityLabel={`Open ${other.alias}’s profile`}
             onPress={() => router.navigate(`/student/${other.studentId}`)}
             style={styles.other}>
-            <Avatar alias={other.alias} size={36} studentId={other.studentId} />
+            <Avatar alias={other.alias} size={36} studentId={other.studentId} photo={other.photo} />
             <View style={styles.names}>
               <Text numberOfLines={1} style={styles.alias}>
                 {other.alias}

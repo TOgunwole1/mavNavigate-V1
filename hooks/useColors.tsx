@@ -16,6 +16,11 @@ export function PageColors({ children }: { children: ReactNode }) {
   return <ColorsContext value={useNight() ? NightColors : Colors}>{children}</ColorsContext>;
 }
 
+/** Around a page that is dark by day too. */
+export function NightPage({ children }: { children: ReactNode }) {
+  return <ColorsContext value={NightColors}>{children}</ColorsContext>;
+}
+
 /** The colors where this is drawn: the night ones on a sheet or a page, at night. */
 export const useColors = () => use(ColorsContext);
 
