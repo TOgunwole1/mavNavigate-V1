@@ -41,7 +41,6 @@ export type Post = {
 export type MyProfile = {
   studentId: number;
   about: string | null;
-  visibleTo: Post['visibleTo'];
   hidden: boolean;
   photo?: PhotoLinks | null;
 };
@@ -186,12 +185,19 @@ export function createLikes(send: (path: string, on: boolean) => Promise<unknown
 }
 
 export type Connection = 'self' | 'none' | 'sent' | 'received' | 'connected';
-export type Student = Author & { about: string | null; detailsVisible: boolean; connection: Connection };
+/** `sent`: also when they declined, which nobody is told. `closed`: only connecting opens it again. */
+export type ChatState = 'none' | 'sent' | 'received' | 'open' | 'closed';
+export type Student = Author & {
+  about: string | null;
+  connection: Connection;
+  /** Null on the student's own profile. */
+  chat: { state: ChatState; chatId: number | null } | null;
+};
 export type FoundStudent = Author & { connection: Connection };
 
 /** How the signed-in student stands with another. */
 export const CONNECTION_TEXT: Partial<Record<Connection, string>> = {
-  sent: 'Request sent',
+  sent: 'Asked to connect',
   received: 'Wants to connect',
   connected: 'Connected',
 };
@@ -203,10 +209,14 @@ export function searchWords(text: string) {
 }
 
 export type Connected = { student: Author; at: string };
-export type Chat = { chatId: number; other: Author; lastMessageAt: string; open: boolean };
+export type Chat = { chatId: number; other: Author; lastMessageAt: string; open: boolean; request: 'sent' | null };
+/** Someone's first message, waiting for an answer. */
+export type ChatRequest = { chatId: number; other: Author; body: string; sentAt: string };
 export type Message = { messageId: number; mine: boolean; body: string; sentAt: string };
+/** `sent` is mine, and `received` waits for my answer. */
+export type RequestState = 'sent' | 'received' | null;
 /** Newest first. When it isn't `open`, it can only be read. */
-export type Messages = Page<Message> & { other: Author; open: boolean };
+export type Messages = Page<Message> & { other: Author; open: boolean; request: RequestState };
 
 const clock = (date: Date) => date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const midnight = (at: number) => new Date(at).setHours(0, 0, 0, 0);
@@ -260,12 +270,17 @@ export function addOlder(have: Thread, older: Thread): Thread {
 const sorted = (items: Message[]) => items.sort((a, b) => b.messageId - a.messageId);
 
 /** What can be reported, and why, as the service names them. */
-export type Kind = 'post' | 'comment' | 'profile' | 'message';
+export type Kind = 'post' | 'comment' | 'profile' | 'message' | 'chat';
 export type Reason = 'harassment' | 'sexual_or_violent' | 'spam' | 'other';
 
 /** `items` are "post:12". */
-export type Hidden = { items: ReadonlySet<string>; students: ReadonlySet<number> };
-export const NOTHING_HIDDEN: Hidden = { items: new Set(), students: new Set() };
+export type Hidden = {
+  items: ReadonlySet<string>;
+  students: ReadonlySet<number>;
+  /** Chats deleted or reported, each with the time of its last message then, if known. */
+  chats: ReadonlyMap<number, { at: string | null }>;
+};
+export const NOTHING_HIDDEN: Hidden = { items: new Set(), students: new Set(), chats: new Map() };
 
 export const isHidden = (hidden: Hidden, kind: Kind, id: number, studentId?: number) =>
   hidden.items.has(`${kind}:${id}`) || (studentId !== undefined && isGone(hidden, studentId));
@@ -273,6 +288,12 @@ export const isHidden = (hidden: Hidden, kind: Kind, id: number, studentId?: num
 /** Blocked, or their profile was reported. */
 export const isGone = (hidden: Hidden, studentId: number) =>
   hidden.students.has(studentId) || hidden.items.has(`profile:${studentId}`);
+
+/** Deleted or reported, with nothing newer: another message brings a chat back. `lastAt` is its last message's time. */
+export function isChatRemoved(hidden: Hidden, chatId: number, lastAt: string) {
+  const at = hidden.chats.get(chatId)?.at;
+  return at != null && Date.parse(lastAt) <= Date.parse(at);
+}
 
 /** Leaves out hidden comments and replies, and takes them off the counts. */
 export function withoutHidden(comments: Comment[], hidden: Hidden): Comment[] {
@@ -284,9 +305,10 @@ export function withoutHidden(comments: Comment[], hidden: Hidden): Comment[] {
   });
 }
 
-/** What was read on this phone. `since`: anything older counts as read. `chats`: the last message seen in each. */
-export type ReadMarks = { since: string | null; chats: Readonly<Record<number, number>> };
-export const NOTHING_READ: ReadMarks = { since: null, chats: {} };
+/** What was read on this phone. `since`: anything older counts as read. `chats`: the last message seen in each.
+ * `requests`: when the newest message request seen was sent. */
+export type ReadMarks = { since: string | null; chats: Readonly<Record<number, number>>; requests: string | null };
+export const NOTHING_READ: ReadMarks = { since: null, chats: {}, requests: null };
 
 /** The latest time in a list of chats, or the beginning of time when there are none. */
 export const newestAt = (chats: Pick<Chat, 'lastMessageAt'>[]) =>
@@ -298,5 +320,11 @@ export function isUnread(chatId: number, message: Message | null, { since, chats
   return seen === undefined ? Date.parse(message.sentAt) > Date.parse(since) : message.messageId > seen;
 }
 
-/** One line for the list of chats. */
-export const previewText = ({ mine, body }: Message) => `${mine ? 'You: ' : ''}${body.trim().replace(/\s+/g, ' ')}`;
+/** Whether a message request came after the last ones the student saw in the list. */
+export const isNewRequest = ({ sentAt }: Pick<ChatRequest, 'sentAt'>, { requests }: ReadMarks) =>
+  requests === null || Date.parse(sentAt) > Date.parse(requests);
+
+export const oneLine = (text: string) => text.trim().replace(/\s+/g, ' ');
+
+/** For the list of chats. */
+export const previewText = ({ mine, body }: Message) => `${mine ? 'You: ' : ''}${oneLine(body)}`;

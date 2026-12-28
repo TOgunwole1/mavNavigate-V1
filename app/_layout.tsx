@@ -113,6 +113,8 @@ export default function RootLayout() {
           />
           <Stack.Screen name="chats" options={{ headerShown: false }} />
           <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="chat-requests" options={{ headerShown: false }} />
+          <Stack.Screen name="message/[id]" options={{ headerShown: false }} />
           <Stack.Screen
             name="building"
             options={{

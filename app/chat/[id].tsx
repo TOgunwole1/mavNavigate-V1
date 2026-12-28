@@ -1,11 +1,12 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar } from '@/components/avatar';
 import { MembersOnly } from '@/components/members-only';
 import { Message as Notice } from '@/components/message-screen';
+import { ChatMenu } from '@/components/social/chat-menu';
+import { ChatTop } from '@/components/social/chat-top';
 import { CommentBox } from '@/components/social/comment-box';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -14,8 +15,13 @@ import { Settings } from '@/constants/settings';
 import { makeStyles, useColors } from '@/hooks/useColors';
 import { useChat } from '@/hooks/useChat';
 import { useMinute } from '@/hooks/useMinute';
+import { useSubmit } from '@/hooks/useSubmit';
+import { socialFailure } from '@/lib/board';
+import { block } from '@/lib/blocks';
+import { declineChat, deleteChat } from '@/lib/chats';
 import { useHidden } from '@/lib/hidden';
 import { isGone, isHidden, messageTime, startsAfterPause } from '@/lib/social';
+import { chatRemoved } from '@/lib/unread';
 
 const android = Platform.OS === 'android';
 const { chatPauseMs, messageMost } = Settings.social;
@@ -35,10 +41,14 @@ function ChatPage({ chatId }: { chatId: number }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const now = useMinute();
-  const { status, other, open, items: all, nextCursor, older, retry, loadOlder, send } = useChat(chatId);
+  const bottom = Math.max(insets.bottom, 16);
+  const { status, other, open, request, items: all, nextCursor, older, retry, loadOlder, send, accept } = useChat(chatId);
   const hidden = useHidden();
   const items = all.filter(({ messageId }) => !isHidden(hidden, 'message', messageId));
-  const gone = other !== null && isGone(hidden, other.studentId);
+  // Deleted or reported while this is open. One removed earlier can be opened again from a profile.
+  const removal = hidden.chats.get(chatId);
+  const [earlier] = useState(removal);
+  const gone = removal !== earlier || (other !== null && isGone(hidden, other.studentId));
   // Blocked or reported, once the sheet is closed.
   useFocusEffect(
     useCallback(() => {
@@ -46,40 +56,61 @@ function ChatPage({ chatId }: { chatId: number }) {
     }, [gone, router])
   );
 
-  const reportOrBlock = (kind: 'message' | 'profile', id: number) => {
+  const { busy, error, submit } = useSubmit(socialFailure);
+  const decline = async () => {
+    if (await submit(() => declineChat(chatId))) router.back();
+  };
+
+  const [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  /** The page closes by itself once it worked. */
+  const confirm = (title: string, body: string, action: string, failed: string, work: () => Promise<unknown>) =>
+    Alert.alert(title, body, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: action,
+        style: 'destructive',
+        onPress: () => void work().catch((failure) => Alert.alert(failed, socialFailure(failure))),
+      },
+    ]);
+  const name = other?.alias ?? 'The other student';
+  const askDelete = () =>
+    confirm(
+      'Delete this chat?',
+      `It goes from your chats, and you can’t get it back. ${name} keeps their copy.`,
+      'Delete',
+      'It wasn’t deleted',
+      () => deleteChat(chatId).then(() => chatRemoved(chatId))
+    );
+  const askBlock = () => {
+    if (!other) return;
+    confirm(
+      `Block ${other.alias}?`,
+      'You won’t see each other’s posts, profiles or messages. They aren’t told. You can unblock them in Account.',
+      'Block',
+      'They weren’t blocked',
+      () => block(other.studentId)
+    );
+  };
+
+  const report = (kind: 'message' | 'chat', id: number) => {
     if (!other) return;
     router.navigate({
       pathname: '/report-or-block',
-      params: { kind, id: `${id}`, studentId: `${other.studentId}`, alias: other.alias, from: 'chat' },
+      params: { kind, id: `${id}`, studentId: `${other.studentId}`, alias: other.alias },
     });
   };
 
   return (
     // Android already shrinks the window for the keyboard. Padding too would squash the page.
     <KeyboardAvoidingView behavior={android ? undefined : 'padding'} style={styles.screen}>
-      <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
-        <View style={!android && styles.raised}>
-          <RoundButton icon="back" label="Back" plain={android} onPress={() => router.back()} />
-        </View>
+      <ChatTop
+        other={other}
+        small={request === 'sent' ? 'Request sent' : request === 'received' ? 'Wants to message you' : undefined}>
         {other && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${other.alias}’s profile`}
-            onPress={() => router.navigate(`/student/${other.studentId}`)}
-            style={styles.other}>
-            <Avatar alias={other.alias} size={36} studentId={other.studentId} photo={other.photo} />
-            <View style={styles.names}>
-              <Text numberOfLines={1} style={styles.alias}>
-                {other.alias}
-              </Text>
-              {open && <Text style={styles.small}>Connected</Text>}
-            </View>
-          </Pressable>
+          <RoundButton icon="more" label="More" plain onPress={() => setMenu(true)} />
         )}
-        {other && (
-          <RoundButton icon="more" label="Report or block" plain onPress={() => reportOrBlock('profile', other.studentId)} />
-        )}
-      </View>
+      </ChatTop>
       {gone ? null : status !== 'ready' ? (
         <View style={styles.message}>
           {status === 'loading' && (
@@ -115,7 +146,7 @@ function ChatPage({ chatId }: { chatId: number }) {
                     // Their words can be reported, and mine can be selected to copy.
                     disabled={item.mine}
                     accessibilityHint={item.mine ? undefined : 'Touch and hold to report it'}
-                    onLongPress={() => reportOrBlock('message', item.messageId)}
+                    onLongPress={() => report('message', item.messageId)}
                     accessibilityLabel={`${item.mine ? 'You' : (other?.alias ?? '')}: ${item.body}`}
                     style={[styles.bubble, item.mine ? styles.mine : styles.theirs]}>
                     <Text selectable={item.mine} style={[styles.words, item.mine && styles.myWords]}>
@@ -133,7 +164,7 @@ function ChatPage({ chatId }: { chatId: number }) {
                 <View style={styles.older}>
                   <Button label="Load older messages" kind="secondary" onPress={() => void loadOlder(true)} />
                 </View>
-              ) : nextCursor ? undefined : (
+              ) : nextCursor || request ? undefined : (
                 <Text style={styles.privacy}>
                   Only the two of you can open this chat in the app. Share personal details only if you want to.
                 </Text>
@@ -142,13 +173,44 @@ function ChatPage({ chatId }: { chatId: number }) {
           />
           {open ? (
             <CommentBox placeholder="Message" most={messageMost} stayOpen onSend={send} />
+          ) : request === 'received' ? (
+            <View style={[styles.answer, { marginBottom: bottom }]}>
+              <Text style={styles.closedText}>
+                If you accept, you can message each other. If you decline, they aren’t told.
+              </Text>
+              {error && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {error}
+                </Text>
+              )}
+              <View style={styles.buttons}>
+                <View style={styles.half}>
+                  <Button label="Decline" kind="secondary" disabled={busy} onPress={() => void decline()} />
+                </View>
+                <View style={styles.half}>
+                  <Button label="Accept" disabled={busy} onPress={() => void submit(accept)} />
+                </View>
+              </View>
+            </View>
           ) : (
-            <View style={[styles.closed, { marginBottom: Math.max(insets.bottom, 16) }]}>
-              <Icon name="social" size={24} color="heading" filled />
-              <Text style={styles.closedText}>You’re no longer connected, so you can’t send new messages.</Text>
+            <View style={[styles.closed, { marginBottom: bottom }]}>
+              <Icon name={request ? 'time' : 'chat'} size={24} color="heading" />
+              <Text style={styles.closedText}>
+                {request ? (
+                  <>
+                    <Text style={styles.strong}>Request sent.</Text>
+                    {` You can send more once ${other?.alias ?? 'they'} accept${other ? 's' : ''}.`}
+                  </>
+                ) : (
+                  'This chat has ended, so you can’t send new messages.'
+                )}
+              </Text>
             </View>
           )}
         </>
+      )}
+      {menu && !gone && (
+        <ChatMenu onDelete={askDelete} onBlock={askBlock} onReport={() => report('chat', chatId)} onClose={closeMenu} />
       )}
     </KeyboardAvoidingView>
   );
@@ -156,19 +218,6 @@ function ChatPage({ chatId }: { chatId: number }) {
 
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.page },
-  top: {
-    paddingHorizontal: android ? 8 : 16,
-    paddingBottom: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  // White on white, so its edge needs a shadow.
-  raised: { borderRadius: 24, boxShadow: '0 4px 14px rgba(6, 31, 51, 0.2)' },
-  other: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  names: { flexShrink: 1 },
-  alias: { fontSize: 17, fontWeight: '700', color: colors.text },
-  small: { fontSize: 13, color: colors.textSecondary },
   message: { flex: 1, paddingHorizontal: 18 },
   loading: { marginTop: 80 },
   thread: { paddingVertical: 10, paddingHorizontal: 14 },
@@ -191,5 +240,10 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 22,
     backgroundColor: colors.tint,
   },
-  closedText: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.text },
+  answer: { marginHorizontal: 16, marginTop: 8, padding: 16, gap: 14, borderRadius: 22, backgroundColor: colors.fill },
+  buttons: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1 },
+  error: { fontSize: 15, lineHeight: 21, color: colors.errorText },
+  strong: { fontWeight: '700' },
+  closedText: { flexShrink: 1, fontSize: 15, lineHeight: 21, color: colors.text },
 }));

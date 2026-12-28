@@ -16,6 +16,7 @@ const TITLES: Record<Kind, string> = {
   comment: 'Report this comment',
   profile: 'Report this profile',
   message: 'Report this message',
+  chat: 'Report this chat',
 };
 
 const REASONS: { reason: Reason; label: string }[] = [
@@ -25,14 +26,14 @@ const REASONS: { reason: Reason; label: string }[] = [
   { reason: 'other', label: 'Something else' },
 ];
 
-type Params = { kind: Kind; id: string; studentId: string; alias: string; from?: string };
+type Params = { kind: Kind; id: string; studentId: string; alias: string };
 
 /** The page behind notices for itself that the thing is gone, and closes if that was all it showed. */
 export default function ReportOrBlockScreen() {
   const colors = useColors();
   const styles = useStyles();
   const router = useRouter();
-  const { kind, id, studentId, alias, from } = useLocalSearchParams<Params>();
+  const { kind, id, studentId, alias } = useLocalSearchParams<Params>();
   const [picked, setPicked] = useState<Reason | null>(null);
   const { busy, error, submit } = useSubmit(socialFailure);
 
@@ -59,12 +60,15 @@ export default function ReportOrBlockScreen() {
             disabled={busy || !picked}
             onPress={() => picked && void finish(() => report(kind, Number(id), picked))}
           />
-          <Button
-            label={`Block ${alias}`}
-            kind="softDanger"
-            disabled={busy}
-            onPress={() => void finish(() => block(Number(studentId)))}
-          />
+          {/* A chat's menu has its own Block user. */}
+          {kind !== 'chat' && (
+            <Button
+              label={`Block ${alias}`}
+              kind="softDanger"
+              disabled={busy}
+              onPress={() => void finish(() => block(Number(studentId)))}
+            />
+          )}
         </View>
       }>
       <View accessibilityRole="radiogroup" accessibilityLabel="Reason">
@@ -90,7 +94,7 @@ export default function ReportOrBlockScreen() {
             );
           })}
         </Rows>
-        {from === 'chat' && kind === 'profile' && (
+        {kind === 'chat' && (
           <Text style={styles.note}>To report one message, touch and hold it in the chat.</Text>
         )}
       </View>

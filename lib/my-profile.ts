@@ -52,9 +52,9 @@ export async function loadMyProfile() {
   }
 }
 
-export async function saveMyProfile(about: string, visibleTo: MyProfile['visibleTo']) {
+export async function saveMyProfile(about: string) {
   const at = ++version;
-  const profile = await api<MyProfile>(PROFILE, { method: 'PUT', json: { about: about.trim(), visibleTo }, auth: true });
+  const profile = await api<MyProfile>(PROFILE, { method: 'PUT', json: { about: about.trim() }, auth: true });
   if (at === version) set({ status: 'ready', profile });
 }
 

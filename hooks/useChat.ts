@@ -5,22 +5,23 @@ import { AppState } from 'react-native';
 import { Settings } from '@/constants/settings';
 import { ApiError } from '@/lib/api';
 import { socialFailure } from '@/lib/board';
-import { getMessages, sendMessage } from '@/lib/chats';
+import { acceptChat, getMessages, sendMessage } from '@/lib/chats';
 import { markRead } from '@/lib/unread';
-import { addNewest, addOlder, type Author, type Message } from '@/lib/social';
+import { addNewest, addOlder, type Author, type Message, type RequestState } from '@/lib/social';
 
 type Chat = {
   status: 'loading' | 'ready' | 'missing' | 'failed';
   other: Author | null;
-  /** False once the connection ended: it can only be read. */
+  /** False when it can only be read: it ended, or its first message waits for an answer. */
   open: boolean;
+  request: RequestState;
   /** Newest first. */
   items: Message[];
   nextCursor: string | null;
   older: 'idle' | 'loading' | 'failed';
 };
 
-const NEW: Chat = { status: 'loading', other: null, open: true, items: [], nextCursor: null, older: 'idle' };
+const NEW: Chat = { status: 'loading', other: null, open: true, request: null, items: [], nextCursor: null, older: 'idle' };
 
 /** One chat. It asks for new messages only while it's on the screen and the app is open. */
 export function useChat(chatId: number) {
@@ -33,8 +34,8 @@ export function useChat(chatId: number) {
     if (asking.current) return;
     asking.current = true;
     await getMessages(chatId).then(
-      ({ other, open, items, nextCursor }) =>
-        setChat((now) => ({ ...now, ...addNewest(now, { items, nextCursor }), status: 'ready', other, open })),
+      ({ other, open, request, items, nextCursor }) =>
+        setChat((now) => ({ ...now, ...addNewest(now, { items, nextCursor }), status: 'ready', other, open, request })),
       (error: unknown) => {
         const missing = error instanceof ApiError && error.code === 'chat_not_found';
         // One that's already showing stays, and asks again.
@@ -96,5 +97,10 @@ export function useChat(chatId: number) {
     }
   };
 
-  return { ...chat, retry, loadOlder, send };
+  const accept = async () => {
+    await acceptChat(chatId);
+    setChat((now) => ({ ...now, open: true, request: null }));
+  };
+
+  return { ...chat, retry, loadOlder, send, accept };
 }
