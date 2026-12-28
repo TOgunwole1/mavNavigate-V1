@@ -109,7 +109,7 @@ function Mine() {
           ListHeaderComponent={
             <>
               <View style={styles.about}>
-                <Avatar alias={alias} size={92} studentId={profile.studentId} />
+                <Avatar alias={alias} size={92} studentId={profile.studentId} photo={profile.photo} />
                 <Text accessibilityRole="header" style={styles.alias}>
                   {alias}
                 </Text>

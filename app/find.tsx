@@ -149,12 +149,12 @@ function Results({ words, onClear }: { words: string; onClear: () => void }) {
               {allStudents.status === 'failed' && <Failed what="Students" onRetry={allStudents.retry} />}
               {students.length > 0 && (
                 <View style={styles.rows}>
-                  {students.map(({ studentId, alias, connection }, index) => (
+                  {students.map(({ studentId, alias, photo, connection }, index) => (
                     <Row
                       key={studentId}
                       first={index === 0}
                       arrow
-                      start={<Avatar alias={alias} size={44} studentId={studentId} />}
+                      start={<Avatar alias={alias} size={44} studentId={studentId} photo={photo} />}
                       title={alias}
                       lines={CONNECTION_TEXT[connection] ? [CONNECTION_TEXT[connection]] : []}
                       onPress={() => router.push(`/student/${studentId}`)}

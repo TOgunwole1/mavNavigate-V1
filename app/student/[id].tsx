@@ -42,6 +42,11 @@ function Profile({ studentId }: { studentId: number }) {
   const now = useMinute();
   const [found, setFound] = useState<Found>({ status: 'loading' });
   const student = found.status === 'ready' ? found.student : null;
+  const posts = usePages<FeedItem>(student?.detailsVisible ? postsOf(studentId) : null);
+
+  const hidden = useHidden();
+  const gone = isGone(hidden, studentId);
+  // None once their details are hidden, even if some had loaded.
   const shown = student?.detailsVisible ? posts.items.filter(({ postId }) => !isHidden(hidden, 'post', postId)) : [];
   // Blocked or reported, once the sheet is closed.
   useFocusEffect(
@@ -112,7 +117,7 @@ function Profile({ studentId }: { studentId: number }) {
           ListHeaderComponent={
             <>
               <View style={styles.about}>
-                <Avatar alias={student.alias} size={92} studentId={studentId} />
+                <Avatar alias={student.alias} size={92} studentId={studentId} photo={student.photo} />
                 <Text accessibilityRole="header" style={styles.alias}>
                   {student.alias}
                 </Text>

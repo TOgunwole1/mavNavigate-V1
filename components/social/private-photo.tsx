@@ -8,9 +8,10 @@ import { photoAddress, session } from '@/lib/api';
 
 /**
  * A student's photo, filling its parent. The service sends it only with a token. It's kept in memory
- * and never on the phone's storage, so nothing is left behind after signing out.
+ * and never on the phone's storage, so nothing is left behind after signing out. `bare`: what's under
+ * it shows until it's there, and if it fails.
  */
-export function PrivatePhoto({ path }: { path: string }) {
+export function PrivatePhoto({ path, bare = false }: { path: string; bare?: boolean }) {
   const styles = useStyles();
   const [token, setToken] = useState<string | null>(null);
   /** A token may run out between being asked for and being used, so try once more with a new one. */
@@ -36,9 +37,9 @@ export function PrivatePhoto({ path }: { path: string }) {
   };
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.back]}>
+    <View style={[StyleSheet.absoluteFill, !bare && styles.back]}>
       {failed ? (
-        <Icon name="photo" size={40} color="textSecondary" />
+        !bare && <Icon name="photo" size={40} color="textSecondary" />
       ) : (
         token && (
           <Image

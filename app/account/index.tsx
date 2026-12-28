@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
 import { Alert, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/avatar';
+import { MyAvatar } from '@/components/avatar';
 import { FormPage } from '@/components/form-page';
 import { Row, Rows } from '@/components/pulse/sheet';
 import { Button } from '@/components/ui/button';
@@ -40,7 +40,7 @@ export default function AccountScreen() {
         </>
       }>
       <Rows>
-        <Row first start={<Avatar alias={alias} size={44} />} title={alias} lines={[email]} />
+        <Row first start={<MyAvatar alias={alias} size={44} />} title={alias} lines={[email]} />
       </Rows>
       <Section title="Your account">
         <Row

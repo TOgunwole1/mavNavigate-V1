@@ -60,6 +60,10 @@ export const Colors = {
 
   /** Over the map, behind the Android report menu. */
   menuVeil: 'rgba(248, 251, 253, 0.9)',
+  /** Over a page, behind a menu that belongs to it. */
+  pageVeil: 'rgba(6, 31, 51, 0.45)',
+  /** Over a photo, outside the circle that is kept. */
+  cropVeil: 'rgba(13, 32, 51, 0.62)',
   /** Around the student's position. */
   positionHalo: 'rgba(0, 100, 177, 0.18)',
   /** Behind the 3D campus, and the haze that the city fades into. */

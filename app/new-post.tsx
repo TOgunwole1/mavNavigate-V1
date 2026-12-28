@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar } from '@/components/avatar';
+import { MyAvatar } from '@/components/avatar';
 import { MembersOnly } from '@/components/members-only';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -86,7 +86,7 @@ function NewPost() {
           </View>
         )}
         <View style={styles.author}>
-          <Avatar alias={alias} size={36} />
+          <MyAvatar alias={alias} size={36} />
           <Text style={styles.alias}>{alias}</Text>
         </View>
         <TextInput

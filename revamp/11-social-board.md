@@ -32,7 +32,7 @@ Flows: `social-create-a-post-from-the-tab-bar-*`, `social-find-a-student-and-cha
 ### Profiles (SO-2, SO-3)
 
 - An alias and an optional description ("About you"). See `10-accounts-and-safety.md` for alias rules, and the open question about where the alias lives.
-- **Never ask for a real name.** Profiles have **no photos**; avatars are initials on a colored circle.
+- **Never ask for a real name.** A profile photo is optional (decided Dec 28, 2026) and every student sees it; without one, the avatar is initials on a colored circle.
 - The student chooses whether **all students** or **only connections** see their profile details and posts (`visible_to`; default `connections`).
 - Department and campus area on a profile (SO-15) are Could; leave them out.
 
