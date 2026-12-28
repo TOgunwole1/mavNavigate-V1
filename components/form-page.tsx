@@ -12,6 +12,8 @@ type Props = {
   /** Closing leaves for good; back goes to what came before. */
   leave: 'close' | 'back';
   onLeave: () => void;
+  /** At the end of the top bar. */
+  end?: ReactNode;
   /** Said above the buttons when sending failed. */
   error?: string | null;
   /** Buttons that stay at the bottom, above the keyboard. */
@@ -20,7 +22,7 @@ type Props = {
 };
 
 /** The layout of the sign-in and account screens. */
-export function FormPage({ title, intro, leave, onLeave, error, footer, children }: Props) {
+export function FormPage({ title, intro, leave, onLeave, end, error, footer, children }: Props) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
 
@@ -49,6 +51,7 @@ export function FormPage({ title, intro, leave, onLeave, error, footer, children
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
+        {end}
       </View>
       <ScrollView
         style={styles.scroll}

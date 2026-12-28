@@ -25,3 +25,6 @@ export const api = createClient({
   uploadTimeoutMs: Settings.uploadTimeoutMs,
   accessToken: session.accessToken,
 });
+
+/** For photos, which only load with the student's token. */
+export const photoAddress = (path: string) => (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '') + path;

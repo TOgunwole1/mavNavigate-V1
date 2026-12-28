@@ -20,6 +20,20 @@ const RULES: { icon: IconName; title: string; text: string }[] = [
   },
 ];
 
+export const Rules = () => (
+  <Rows>
+    {RULES.map(({ icon, title, text }, index) => (
+      <Row
+        key={title}
+        first={index === 0}
+        icon={{ name: icon, circle: 'tint', on: 'heading' }}
+        title={title}
+        lines={[text]}
+      />
+    ))}
+  </Rows>
+);
+
 /** TODO: "Read the full terms" goes under the list once they're written, before testers join. */
 export function TermsStep({ onClose, onMap }: { onClose: () => void; onMap: () => void }) {
   const { busy, error, submit } = useSubmit();
@@ -35,17 +49,7 @@ export function TermsStep({ onClose, onMap }: { onClose: () => void; onMap: () =
           <Button label="Not now" kind="secondary" disabled={busy} onPress={onMap} />
         </>
       }>
-      <Rows>
-        {RULES.map(({ icon, title, text }, index) => (
-          <Row
-            key={title}
-            first={index === 0}
-            icon={{ name: icon, circle: 'tint', on: 'heading' }}
-            title={title}
-            lines={[text]}
-          />
-        ))}
-      </Rows>
+      <Rules />
     </FormPage>
   );
 }
