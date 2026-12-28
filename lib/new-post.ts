@@ -20,7 +20,7 @@ type NewPost = {
 };
 
 const NEW: NewPost = {
-  draft: { body: '', photos: [], buildingName: null, visibleTo: 'students' },
+  draft: { body: '', photos: [], buildingName: null, visibleTo: 'connections' },
   refused: null,
   posted: null,
 };
