@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { api, ApiError, session, type TokenResponse } from '@/lib/api';
 import { savedEmail, saveEmail } from '@/lib/api/secure-tokens';
+import { clearBlocks } from '@/lib/blocks';
 import { forgetRead } from '@/lib/unread';
 import { nextStep, wrongCodeText, type Account, type Graduation } from '@/lib/sign-up';
 
@@ -42,8 +43,14 @@ export function useMyAccount(): Account | null {
   return now.status === 'in' ? now.account : null;
 }
 
+/** The session starts or ends: whoever comes next may be someone else, whichever screens are open. */
+function newVisit() {
+  clearBlocks();
+  return ++visit;
+}
+
 session.whenRefused((code) => {
-  const at = ++visit;
+  const at = newVisit();
   if (code === 'session_ended') set({ status: 'out' });
   else
     void savedEmail().then((email) => {
@@ -92,14 +99,14 @@ export async function signIn(email: string, code: string) {
     method: 'POST',
     json: { email, code },
   });
-  visit++;
+  newVisit();
   await session.start(answer);
   await saveEmail(email);
   await load();
 }
 
 export async function signOut() {
-  visit++;
+  newVisit();
   const refreshToken = await session.end();
   await forgetRead();
   set({ status: 'out' });
@@ -112,7 +119,7 @@ export async function signOut() {
 /** Accounts ends every session at once, and removes the rest within minutes. */
 export async function deleteAccount() {
   await api('/mavnav/account', { method: 'DELETE', auth: true });
-  visit++;
+  newVisit();
   await session.end();
   await forgetRead();
   set({ status: 'out' });
