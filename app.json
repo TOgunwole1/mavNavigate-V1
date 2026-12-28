@@ -45,7 +45,15 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
-      ["expo-secure-store", { "faceIDPermission": false }]
+      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MavNavigate adds the photos you choose to your posts and listings.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

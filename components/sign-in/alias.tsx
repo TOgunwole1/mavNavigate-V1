@@ -1,90 +1,53 @@
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { FormPage } from '@/components/form-page';
+import { AliasField, useAlias } from '@/components/sign-in/alias-field';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { TextField } from '@/components/ui/text-field';
-import { Settings } from '@/constants/settings';
 import { makeStyles } from '@/hooks/useColors';
 import { useSubmit } from '@/hooks/useSubmit';
-import { isAliasFree, saveAlias } from '@/lib/account';
-import { isAlias } from '@/lib/sign-up';
+import { saveAlias } from '@/lib/account';
 
-const FORMAT = '3 to 30 letters, numbers and hyphens.';
+type Props = {
+  /** The alias being changed. Without one, this is the last question at sign-up. */
+  saved?: string | null;
+  onClose: () => void;
+};
 
-export function AliasStep({ onClose }: { onClose: () => void }) {
+export function AliasStep({ saved = null, onClose }: Props) {
   const styles = useStyles();
-  const [alias, setAlias] = useState('');
-  /** The last answer from Accounts, and which alias it was about. */
-  const [checked, setChecked] = useState<{ alias: string; free: boolean } | null>(null);
+  const field = useAlias(saved);
   const { busy, error, submit, clearError } = useSubmit();
-  const valid = isAlias(alias);
 
-  useEffect(() => {
-    if (!valid) return;
-    const request = new AbortController();
-    const timer = setTimeout(() => {
-      isAliasFree(alias, request.signal).then(
-        (free) => {
-          if (!request.signal.aborted) setChecked({ alias, free });
-        },
-        // Without an answer nothing shows, and Finish still finds out.
-        () => {}
-      );
-    }, Settings.signIn.aliasPauseMs);
-    return () => {
-      clearTimeout(timer);
-      request.abort();
-    };
-  }, [alias, valid]);
-
-  const free = checked?.alias === alias ? checked.free : undefined;
-  const finish = () => {
-    if (valid && free !== false) void submit(() => saveAlias(alias));
+  const finish = async () => {
+    if (!field.canSave) return;
+    // At sign-up the account is now ready, which closes the screen.
+    if ((await submit(() => saveAlias(field.alias))) && saved !== null) onClose();
   };
   return (
     <FormPage
-      title="Choose an alias"
-      intro="This is the name other students see. It doesn’t have to be anything like your real one."
-      leave="close"
+      title={saved === null ? 'Choose an alias' : 'Change alias'}
+      intro={
+        saved === null
+          ? 'This is the name other students see. It doesn’t have to be anything like your real one.'
+          : 'This is the name other students see. Your posts and comments will show the new one.'
+      }
+      leave={saved === null ? 'close' : 'back'}
       onLeave={onClose}
-      footer={<Button label="Finish" disabled={busy || !valid || free === false} onPress={finish} />}>
+      footer={<Button label={saved === null ? 'Finish' : 'Save'} disabled={busy || !field.canSave} onPress={finish} />}>
       <View style={styles.avatar}>
-        <Avatar alias={alias} size={92} />
+        <Avatar alias={field.alias} size={92} />
       </View>
-      <TextField
-        label="Alias"
-        hint={FORMAT}
-        error={error ?? (valid && free === false ? 'Someone already uses that alias. Try another.' : null)}
-        autoCapitalize="none"
-        autoComplete="off"
-        autoCorrect={false}
-        maxLength={30}
-        returnKeyType="done"
-        textContentType="none"
-        end={
-          valid &&
-          free && (
-            <View accessible accessibilityLiveRegion="polite" style={styles.available}>
-              <Icon name="clear" size={18} color="clearText" filled />
-              <Text style={styles.availableText}>Available</Text>
-            </View>
-          )
-        }
-        onChangeText={(text) => {
-          setAlias(text.trim());
-          clearError();
-        }}
-        onSubmitEditing={finish}
+      <AliasField
+        field={field}
+        saved={saved}
+        hint="3 to 30 letters, numbers and hyphens."
+        error={error}
+        onEdit={clearError}
+        onDone={finish}
       />
     </FormPage>
   );
 }
 
-const useStyles = makeStyles((colors) => ({
-  avatar: { alignItems: 'center' },
-  available: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  availableText: { fontSize: 15, fontWeight: '600', color: colors.clearText },
-}));
+const useStyles = makeStyles(() => ({ avatar: { alignItems: 'center' } }));

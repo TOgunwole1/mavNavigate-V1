@@ -98,6 +98,21 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="event/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="food/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="post/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="new-post" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="post-place" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="student/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="find" options={{ headerShown: false }} />
+          <Stack.Screen name="my-profile" options={{ headerShown: false }} />
+          <Stack.Screen name="edit-profile" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="connections" options={{ headerShown: false }} />
+          {/* Over pages, so it takes their colors, not those of sheets over the map. */}
+          <Stack.Screen
+            name="report-or-block"
+            options={{ ...lowSheet, contentStyle: { backgroundColor: (night ? NightColors : Colors).screen } }}
+          />
+          <Stack.Screen name="chats" options={{ headerShown: false }} />
+          <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
           <Stack.Screen
             name="building"
             options={{

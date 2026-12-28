@@ -1,4 +1,6 @@
+import { METERS_PER_UNIT } from './campus-coordinates.ts';
 import type { Building } from './campus-model.ts';
+import type { Ground } from './map-camera.ts';
 
 type Details = Record<string, { searchAliases?: string[] }>;
 
@@ -48,3 +50,15 @@ export function createBuildingSearch(buildings: Building[], details: Details) {
       .map((match) => match.building);
   };
 }
+
+/** In a straight line to the building's middle, in the model's units. */
+const away = ({ center: [x, , z] }: Building, from: Ground) => Math.hypot(x - from.x, z - from.z);
+
+export const nearestFirst = (buildings: Building[], from: Ground): Building[] =>
+  [...buildings].sort((a, b) => away(a, from) - away(b, from));
+
+type Walk = { metersPerMinute: number; longerBy: number };
+
+/** An estimate, worked out on the phone: only a route the student asks for may send their position. */
+export const walkMinutes = (building: Building, from: Ground, { metersPerMinute, longerBy }: Walk) =>
+  (away(building, from) * METERS_PER_UNIT * longerBy) / metersPerMinute;

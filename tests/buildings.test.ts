@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { before, test } from 'node:test';
 import { Group, type Object3D } from 'three';
@@ -8,7 +8,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { Settings } from '../constants/settings.ts';
 import { pickBuilding } from '../lib/building-picker.ts';
-import { createBuildingSearch } from '../lib/building-search.ts';
+import { createBuildingSearch, nearestFirst, walkMinutes } from '../lib/building-search.ts';
+import { METERS_PER_UNIT } from '../lib/campus-coordinates.ts';
 import { prepareCampus, readBuildings, type Building } from '../lib/campus-model.ts';
 import { groundAt, holdGround, screenAt } from '../lib/map-camera.ts';
 import { chooseLabels, labelOrder, labelText } from '../lib/map-labels.ts';
@@ -116,6 +117,34 @@ test('search leaves out unnamed buildings and says when nothing matches', () => 
   assert.deepEqual(names('Building 01'), []);
   assert.deepEqual(names('gymnasuim'), []);
   assert.deepEqual(names('???'), []);
+});
+
+test('the nearest building comes first, and none is lost', () => {
+  const library = buildings.find(({ name }) => name === 'Central Library')!;
+  const [x, , z] = library.center;
+  const sorted = nearestFirst(buildings, { x: x + 0.01, z });
+  assert.equal(sorted[0], library);
+  assert.equal(sorted.length, buildings.length);
+  const away = sorted.map(({ center }) => Math.hypot(center[0] - x - 0.01, center[2] - z));
+  assert.deepEqual(away, [...away].sort((a, b) => a - b));
+});
+
+test('a walking time is estimated from the straight line, a bit longer', () => {
+  const library = buildings.find(({ name }) => name === 'Central Library')!;
+  const [x, , z] = library.center;
+  assert.equal(walkMinutes(library, { x, z }, Settings.walk), 0);
+  // 500 m away, a real walk is about 675 m, or 8 minutes.
+  const minutes = walkMinutes(library, { x: x + 500 / METERS_PER_UNIT, z }, Settings.walk);
+  assert.equal(Math.round(minutes), 8);
+});
+
+test('every named building has its picture, by day and by night', () => {
+  const list = readFileSync(new URL('../data/place-pictures.ts', import.meta.url)).toString();
+  for (const { id } of buildings.filter(({ generic }) => !generic))
+    for (const time of ['day', 'night']) {
+      assert.ok(list.includes(`/${id}-${time}.webp`), `${id} ${time}`);
+      assert.ok(existsSync(new URL(`../assets/places/${id}-${time}.webp`, import.meta.url)));
+    }
 });
 
 test('labels never touch, and ones already showing stay', () => {

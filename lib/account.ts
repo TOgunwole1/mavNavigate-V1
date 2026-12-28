@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { api, ApiError, session, type TokenResponse } from '@/lib/api';
 import { savedEmail, saveEmail } from '@/lib/api/secure-tokens';
+import { forgetRead } from '@/lib/unread';
 import { nextStep, wrongCodeText, type Account, type Graduation } from '@/lib/sign-up';
 
 export type AccountState =
@@ -34,6 +35,12 @@ function subscribe(listener: () => void) {
 const read = () => state;
 
 export const useAccount = () => useSyncExternalStore(subscribe, read, read);
+
+/** The signed-in student's account, or null. */
+export function useMyAccount(): Account | null {
+  const now = useAccount();
+  return now.status === 'in' ? now.account : null;
+}
 
 session.whenRefused((code) => {
   const at = ++visit;
@@ -94,11 +101,21 @@ export async function signIn(email: string, code: string) {
 export async function signOut() {
   visit++;
   const refreshToken = await session.end();
+  await forgetRead();
   set({ status: 'out' });
   // The phone has already forgotten the session. This ends it on the server too, if it can be reached.
   if (refreshToken) {
     await api('/mavnav/account/session/signout', { method: 'POST', json: { refreshToken } }).catch(() => {});
   }
+}
+
+/** Accounts ends every session at once, and removes the rest within minutes. */
+export async function deleteAccount() {
+  await api('/mavnav/account', { method: 'DELETE', auth: true });
+  visit++;
+  await session.end();
+  await forgetRead();
+  set({ status: 'out' });
 }
 
 /** Sends one answer and keeps what Accounts saved. */
