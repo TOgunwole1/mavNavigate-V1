@@ -42,11 +42,7 @@ function Profile({ studentId }: { studentId: number }) {
   const now = useMinute();
   const [found, setFound] = useState<Found>({ status: 'loading' });
   const student = found.status === 'ready' ? found.student : null;
-  const posts = usePages<FeedItem>(student?.detailsVisible ? postsOf(studentId) : null);
-
-  const hidden = useHidden();
-  const gone = isGone(hidden, studentId);
-  const shown = posts.items.filter(({ postId }) => !isHidden(hidden, 'post', postId));
+  const shown = student?.detailsVisible ? posts.items.filter(({ postId }) => !isHidden(hidden, 'post', postId)) : [];
   // Blocked or reported, once the sheet is closed.
   useFocusEffect(
     useCallback(() => {
