@@ -43,6 +43,11 @@ export const Settings = {
     thumbUpTo: 48,
     zoomMost: 3,
   },
+  /**
+   * Reading a class schedule: how many pages of a PDF, the largest picture kept in memory, in pixels, and
+   * how much larger than its printed size a PDF page is drawn.
+   */
+  schedule: { pagesMost: 10, pixelsMost: 12_000_000, pdfScale: 3 },
   signIn: {
     /** The service allows 5 codes an hour for each address. */
     newCodeAfterMs: 30_000,
