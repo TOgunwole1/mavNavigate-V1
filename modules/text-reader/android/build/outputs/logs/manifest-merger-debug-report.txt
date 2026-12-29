@@ -1,0 +1,14 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/tolu/Documents/mavNavigate-V1/modules/text-reader/android/src/main/AndroidManifest.xml:1:1-13
+INJECTED from /home/tolu/Documents/mavNavigate-V1/modules/text-reader/android/src/main/AndroidManifest.xml:1:1-13
+	package
+		INJECTED from /home/tolu/Documents/mavNavigate-V1/modules/text-reader/android/src/main/AndroidManifest.xml
+uses-sdk
+INJECTED from /home/tolu/Documents/mavNavigate-V1/modules/text-reader/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/tolu/Documents/mavNavigate-V1/modules/text-reader/android/src/main/AndroidManifest.xml
+INJECTED from /home/tolu/Documents/mavNavigate-V1/modules/text-reader/android/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/tolu/Documents/mavNavigate-V1/modules/text-reader/android/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/tolu/Documents/mavNavigate-V1/modules/text-reader/android/src/main/AndroidManifest.xml

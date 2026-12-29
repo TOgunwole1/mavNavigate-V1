@@ -51,9 +51,17 @@ export default function LayersScreen() {
           label="Report something"
           onPress={() => router.replace('/report')}
         />
+        {/* Until the import screens exist. */}
+        {__DEV__ && (
+          <Button
+            kind="secondary"
+            label="Schedule reader test"
+            onPress={() => router.replace('/reader-check')}
+          />
+        )}
       </View>
     </Sheet>
   );
 }
 
-const styles = StyleSheet.create({ report: { marginTop: 14 } });
+const styles = StyleSheet.create({ report: { marginTop: 14, gap: 10 } });

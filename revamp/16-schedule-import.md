@@ -1,6 +1,6 @@
 # My schedule: class schedule import (FR-26, FR-27)
 
-**Status: later.** Requested by the developer on Dec 24, 2026, to be built after the new map. Nothing is built yet.
+**Status: started Dec 28, 2026**, on `schedule-import`. Requested by the developer on Dec 24. The class finder (`lib/schedule.ts`) is written and tested with made-up classes in layouts that student systems usually print. It hasn't seen a real UTA schedule. The screens are designed and on the build list, but **not to be built until the developer says so**. The reader (`modules/text-reader`) was written Dec 29 and hasn't run on a phone yet. No map yet.
 
 A student adds a screenshot or PDF of their class schedule. The phone reads it, and the map shows their class buildings for the day. It takes the place of the "Building colors" switch that was proposed first.
 
@@ -13,6 +13,25 @@ A student adds a screenshot or PDF of their class schedule. The phone reads it, 
 5. Tapping a class building opens its normal sheet with the class on it.
 
 The student can change or remove their schedule at any time.
+
+## Screens
+
+"Class schedule import wireframes", the developer's artifact, reviewed Dec 28, 2026 after their own changes. It replaces the row on the approved Filter screen. The classes and rooms on it are made up.
+
+| Screen | What it adds |
+| --- | --- |
+| Map layers | "Import my class schedule", first in the "Show on the map" sheet |
+| Add your classes | Choose a screenshot, choose a PDF, or type them in. The privacy line has no lock icon |
+| Check your classes | What couldn't be read is asked at the top, then the classes, "Add a class" and "Show on the map" |
+| My schedule | The day's buildings in color, numbered, with time and room. Mon to Fri above the search box, and Sat only with a Saturday class. The map moves to fit the day |
+| A class building | The normal building sheet, with the class at the top |
+| Class | Type, change or remove one: class, days, start, end, building, room (optional), online |
+| Choose the building | Search by name or code, or "I don't know yet" |
+| No classes found | Choose another file, or type them in |
+| Map layers, with a schedule | "My schedule" with a switch, and "Change my classes" starting at the left edge |
+
+- While My schedule is on, only closures and class buildings show. Parking lots and study spots come back when it's off.
+- **Walk, Ride and Drive:** use the app's own building sheet (`ModeButtons`), not the buttons drawn on the wireframe. The developer asked for these to match the latest design: nothing is picked at first, the picked one shows only its icon, and then Directions appears.
 
 ## Rules
 
@@ -31,13 +50,17 @@ The student can change or remove their schedule at any time.
 
 Looked at on Dec 24, 2026: `expo-ocr-kit` 0.1.4 gives positions but is very new and has no PDFs. `expo-text-extractor` and `expo-pdf-text-extract` give text without positions, which mixes up a weekly grid. Ask before adding any of these.
 
+The reader gives each word its place, in pixels for a picture and in the page's own points for a PDF. A word is as tall as the tallest in its line, since a "-" alone would look like a tiny line. Its limits are in `Settings.schedule`. ML Kit adds about 11 MB, uncompressed, to a 64-bit Android phone. `expo-document-picker` was added Dec 29, with the developer's OK. Until the screens exist, "Schedule reader test" on the layers sheet tries the reader, in development builds only.
+
+**Try on both phones:** a normal screenshot, a long scrolling one, a photo of a screen, a PDF, a PDF with a password (`file_locked`), and a file that is neither (`file_unreadable`).
+
 Order: the class finder and its tests, then the screens with typed classes, then the native reader, then the map.
 
 ## Needed first
 
 - A real UTA schedule, as a screenshot and a PDF, with the name and student ID covered. **Keep it out of this public repo.** Tests use made-up classes in the same layout.
 - Short codes for the named buildings that have none: 71 of 91 have one. Academic Buildings A and B, and Engineering Research South A, B and C, are among the missing.
-- Whether ML Kit sends Google usage statistics. "Nothing leaves your phone" must be true before the app says it.
+- ML Kit does send Google usage data, such as the phone model, but not the picture or its text. The developer accepts that (Dec 28, 2026) and wants it in the terms, so on Android never say "nothing leaves your phone".
 - The app IDs, for a development build.
 
 ## Done when
