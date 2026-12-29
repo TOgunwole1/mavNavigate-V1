@@ -118,6 +118,9 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 25, 2026 | Building sheet: no floor count. Walk, ride or drive is picked first (the picked one shows only its icon, animated), then a Directions button appears. The directions sheet no longer offers the three; Back changes the choice. This replaces the mode buttons on the approved `Place` and `Route` screens |
 | Dec 25, 2026 | "Loading map" covers the first load of the map. Search, Right now, Report, the map's buttons, markers and the tab bar appear only after the map has loaded, or when it fails |
 | Dec 24, 2026 | Class schedule import is a requirement, built later, on the phone only (`16`) |
+| Dec 28, 2026 | Class schedule import is started now. On Android, Google's text reader may send Google usage data (never the classes), and the terms must say so |
+| Dec 28, 2026 | Class schedule import starts from the map's layers button. Its screens ("Class schedule import wireframes", the developer's artifact) are on the build list, not to be built yet (`16`) |
+| Dec 28, 2026 | First open: three onboarding pages, then the terms with "I agree", then Loading map. Designed ("First open wireframes", the developer's artifact) and set aside for later: don't build it yet. The full terms aren't written |
 | Dec 25, 2026 | No Weather alerts switch on the layers sheet. Right now already shows the alerts |
 | Dec 26, 2026 | On Campus: "Happening this week" is a carousel of up to 5 large cards at the top, soonest first. It replaces Up next, and moves only when swiped |
 | Dec 26, 2026 | Every tab and page follows the map's night look, not only the map and its sheets. It still goes by sunset on campus, not the phone's theme. The street map stays light |
