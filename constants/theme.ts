@@ -60,6 +60,10 @@ export const Colors = {
 
   /** Over the map, behind the Android report menu. */
   menuVeil: 'rgba(248, 251, 253, 0.9)',
+  /** Over a page, behind a menu that belongs to it. */
+  pageVeil: 'rgba(6, 31, 51, 0.45)',
+  /** Over a photo, outside the circle that is kept. */
+  cropVeil: 'rgba(13, 32, 51, 0.62)',
   /** Around the student's position. */
   positionHalo: 'rgba(0, 100, 177, 0.18)',
   /** Behind the 3D campus, and the haze that the city fades into. */
@@ -69,6 +73,10 @@ export const Colors = {
   screen: Platform.select({ android: '#F8FBFD', default: '#E7F0F6' }),
   /** Cards, lists and the search box on a sheet. */
   card: Platform.select({ android: '#E7F0F6', default: '#FFFFFF' }),
+  /** Opens the way to something that can't be undone, under `errorText`. */
+  dangerButton: '#F9D3DC',
+  /** Behind a blocked student's initials. */
+  avatarGray: '#5B6770',
   secondaryButton: Platform.select({ android: '#CDE0EE', default: 'rgba(0, 100, 177, 0.14)' }),
 
   // Pages that aren't sheets.
@@ -101,6 +109,7 @@ export const NightColors: Palette = {
   soft: '#3A6080',
   line: 'rgba(255, 255, 255, 0.16)',
   secondaryButton: 'rgba(123, 175, 212, 0.22)',
+  dangerButton: 'rgba(249, 211, 220, 0.14)',
   clearText: Colors.clearOnDark,
   errorText: Colors.dangerSoft,
   eventText: '#DDB8E6',

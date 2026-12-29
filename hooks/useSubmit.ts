@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { failureText } from '@/lib/account';
 
 /** Runs one request at a time for a form, and holds what to say when it fails. */
-export function useSubmit() {
+export function useSubmit(textFor = failureText) {
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +17,7 @@ export function useSubmit() {
     let worked = true;
     await work().catch((failure) => {
       worked = false;
-      setError(failureText(failure));
+      setError(textFor(failure));
     });
     running.current = false;
     setBusy(false);

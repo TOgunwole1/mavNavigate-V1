@@ -15,6 +15,34 @@ export const Settings = {
     /** How many cards it has at most. The list below has every event. */
     weekMost: 5,
   },
+  social: {
+    /** The service's own limits, in characters. */
+    commentMost: 1000,
+    /** How many the lists send at a time. */
+    pageSize: 20,
+    postMost: 1000,
+    messageMost: 1000,
+    aboutMost: 300,
+    searchMost: 100,
+    /** Search waits for a pause in typing. */
+    searchPauseMs: 400,
+    /** How often an open chat asks for new messages. Nothing asks while it's closed. */
+    chatEveryMs: 5_000,
+    /** How often Social and Chats look for new messages while they're in sight. */
+    chatsEveryMs: 30_000,
+    /** A chat shows the time again after a pause this long. */
+    chatPauseMs: 60 * 60_000,
+  },
+  /** The services' own limits for a post or a listing, in photos and bytes. */
+  photos: { most: 4, fullMost: 200 * 1024, thumbMost: 20 * 1024 },
+  /** Profile photos, which are square. The gateway refuses more than 64 KB for both files together. */
+  profilePhoto: {
+    fullMost: 44 * 1024,
+    thumbMost: 12 * 1024,
+    /** The thumbnail is sharp in circles up to this many points wide. */
+    thumbUpTo: 48,
+    zoomMost: 3,
+  },
   signIn: {
     /** The service allows 5 codes an hour for each address. */
     newCodeAfterMs: 30_000,
@@ -68,6 +96,17 @@ export const Settings = {
     /** The most a place may land from where it really is, in meters. The tests hold it to this. */
     converterLimit: 15,
   },
+  /**
+   * The picture of a building on a post. scripts/place-pictures.mjs draws it with these, in pixels, so
+   * run it again after changing any. `tip` is how far down the pointer stands, as a share of the height.
+   */
+  placePicture: { width: 880, height: 220, tip: 0.82, quality: 0.7, view: { fov: 20, distance: 1.5, tilt: 0.84 } },
+  /**
+   * Walking times that the phone estimates itself, without asking for a route: 5.1 km/h, as Routes walks,
+   * and how much longer the way is than a straight line. Measured on 24 real routes, Dec 27, 2026: within
+   * 1 minute on average, and 2 at most.
+   */
+  walk: { metersPerMinute: 85, longerBy: 1.35 },
   route: {
     /** Ask for a new route after this far off the line, for this long, and no more often than this. */
     offMeters: 30,
@@ -119,5 +158,11 @@ export const Settings = {
     reports: { samePlaceMs: 120_000, windowMs: 600_000, most: 6 },
   },
   /** The phone's own position: how far it moves before the map hears, and when to stop trying. */
-  position: { everyMeters: 5, giveUpMs: 20_000 },
+  position: {
+    everyMeters: 5,
+    giveUpMs: 20_000,
+    /** For sorting a list: how old a known position may be, and how long the list waits for a new one. */
+    recentMs: 5 * 60_000,
+    listWaitMs: 2_000,
+  },
 } as const;

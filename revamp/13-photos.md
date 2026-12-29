@@ -2,7 +2,7 @@
 
 Posts on the social board (up to 4 photos, optional) and marketplace listings (1 to 4 photos, required) use the **same** upload and check. Build it once on Dec 26 for the social board, then reuse it for the marketplace. Requirements SO-19, MK-2, SM-3, SM-7, MK-N2, SO-N3.
 
-Profiles and private chats have **no photos**.
+Private chats have **no photos**. A profile can have one, since Dec 28, 2026: cropped square, with the same checks.
 
 ## The photo check: no service for now
 

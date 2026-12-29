@@ -21,7 +21,7 @@ export function TextField({ label, hint, error, end, ...input }: Props) {
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.box, error && styles.wrong]}>
+      <View style={[styles.box, input.multiline && styles.tall, error && styles.wrong]}>
         <TextInput
           keyboardAppearance={colors === NightColors ? 'dark' : 'light'}
           accessibilityLabel={label}
@@ -55,6 +55,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.card,
     backgroundColor: colors.card,
   },
+  tall: { minHeight: 104, alignItems: 'flex-start' },
   wrong: { borderColor: colors.danger },
   input: { flex: 1, minWidth: 0, paddingVertical: 12, fontSize: 17, color: colors.text },
   note: { marginTop: 14, marginHorizontal: 4, fontSize: 14, lineHeight: 20, color: colors.textSecondary },

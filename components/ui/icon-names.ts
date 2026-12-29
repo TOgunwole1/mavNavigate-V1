@@ -44,6 +44,7 @@ export const ICONS = {
   close: { ios: 'xmark', android: 0xe5cd }, // close
   more: { ios: 'ellipsis', android: 0xe5d4 }, // more_vert
   chat: { ios: 'bubble.left', android: 0xe0ca }, // chat_bubble
+  requests: { ios: 'envelope', android: 0xe158 }, // mail
   comments: { ios: 'text.bubble', android: 0xe0b9 }, // comment
   connect: { ios: 'person.badge.plus', android: 0xe7fe }, // person_add
   public: { ios: 'globe', android: 0xe80b }, // public
@@ -55,6 +56,10 @@ export const ICONS = {
   stepFree: { ios: 'figure.roll', android: 0xe914 }, // accessible
   weatherAlert: { ios: 'cloud.bolt.fill', android: 0xebdb }, // thunderstorm
   profile: { ios: 'person.crop.circle', android: 0xe853 }, // account_circle
+  edit: { ios: 'pencil', android: 0xf097 }, // edit
+  delete: { ios: 'trash', android: 0xe92e }, // delete
+  block: { ios: 'nosign', android: 0xe14b }, // block
+  flag: { ios: 'flag', android: 0xe153 }, // flag
   settings: { ios: 'gearshape', android: 0xe8b8 }, // settings
 } as const satisfies Record<string, IconEntry>;
 

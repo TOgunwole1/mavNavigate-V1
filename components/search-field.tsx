@@ -13,20 +13,36 @@ type Props = {
   ref?: Ref<SearchFieldHandle>;
   placeholder: string;
   autoFocus?: boolean;
+  /** Said by screen readers. */
+  label?: string;
+  maxLength?: number;
+  /** On a white page, where Android's white box wouldn't show. */
+  filled?: boolean;
   onChangeText: (text: string) => void;
+  /** The keyboard's search key. */
+  onSubmit?: () => void;
 };
 
 /**
- * The building search box. It keeps its own text: writing it back with `value` while someone types
+ * The search box for buildings and for Social. It keeps its own text: writing it back with `value` while someone types
  * quickly doubles or drops letters on Android.
  */
-export function SearchField({ ref, placeholder, autoFocus, onChangeText }: Props) {
+export function SearchField({
+  ref,
+  placeholder,
+  autoFocus,
+  label = 'Search buildings',
+  maxLength,
+  filled = false,
+  onChangeText,
+  onSubmit,
+}: Props) {
   const colors = useColors();
   const styles = useStyles();
   const input = useRef<TextInputInstance>(null);
-  const [filled, setFilled] = useState(false);
+  const [typed, setTyped] = useState(false);
   const change = (text: string) => {
-    setFilled(text !== '');
+    setTyped(text !== '');
     onChangeText(text);
   };
   const clear = () => {
@@ -36,12 +52,13 @@ export function SearchField({ ref, placeholder, autoFocus, onChangeText }: Props
   useImperativeHandle(ref, () => ({ clear }));
 
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, filled && !ios && styles.filled]}>
       <Icon name="search" size={22} color="textSecondary" />
       <TextInput
         ref={input}
         autoFocus={autoFocus}
-        accessibilityLabel="Search buildings"
+        accessibilityLabel={label}
+        maxLength={maxLength}
         autoCorrect={false}
         placeholder={placeholder}
         placeholderTextColor={colors.textSecondary}
@@ -49,8 +66,9 @@ export function SearchField({ ref, placeholder, autoFocus, onChangeText }: Props
         returnKeyType="search"
         style={styles.input}
         onChangeText={change}
+        onSubmitEditing={onSubmit}
       />
-      {filled && (
+      {typed && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear search"
@@ -76,6 +94,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: ios ? 1 : 0,
     borderColor: colors.soft,
   },
+  filled: { backgroundColor: colors.fill },
   input: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 17, color: colors.text },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 }));

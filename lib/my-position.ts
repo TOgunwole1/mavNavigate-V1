@@ -1,4 +1,11 @@
-import { Accuracy, hasServicesEnabledAsync, watchPositionAsync } from 'expo-location';
+import {
+  Accuracy,
+  getCurrentPositionAsync,
+  getForegroundPermissionsAsync,
+  getLastKnownPositionAsync,
+  hasServicesEnabledAsync,
+  watchPositionAsync,
+} from 'expo-location';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { Settings } from '@/constants/settings';
@@ -91,4 +98,22 @@ export function useMyPosition(visible: boolean): MyPosition {
   const following = visible && (current.status === 'finding' || current.status === 'on');
   useEffect(() => (following ? watch() : undefined), [following]);
   return current;
+}
+
+/**
+ * Where the phone is, for sorting a list on the phone. It never asks for anything: null without
+ * permission, with location off, away from campus, or when the phone can't say soon enough.
+ */
+export async function groundOnCampus(): Promise<Ground | null> {
+  const { recentMs, listWaitMs } = Settings.position;
+  const find = async () => {
+    if (!(await getForegroundPermissionsAsync()).granted || !(await hasServicesEnabledAsync())) return null;
+    const { coords } =
+      (await getLastKnownPositionAsync({ maxAge: recentMs })) ??
+      (await getCurrentPositionAsync({ accuracy: Accuracy.Balanced, mayShowUserSettingsDialog: false }));
+    const ground = toGround(coords);
+    return metersOffCampus(ground, Settings.map.limits) === 0 ? ground : null;
+  };
+  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), listWaitMs));
+  return Promise.race([find().catch(() => null), late]);
 }

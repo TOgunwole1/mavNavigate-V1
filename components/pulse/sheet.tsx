@@ -59,7 +59,8 @@ type RowProps = {
   title: string;
   /** One line of small text for each. */
   lines?: string[];
-  icon?: { name: IconName; circle: ColorName; on?: ColorName };
+  /** Without a `circle`, only the icon shows. */
+  icon?: { name: IconName; circle?: ColorName; on?: ColorName };
   /** The first row has no line above it. */
   first?: boolean;
   onPress?: () => void;
@@ -83,9 +84,14 @@ export function Row({ title, lines = [], icon, first = false, onPress, arrow = f
       onPress={onPress}
       android_ripple={{ color: colors.soft }}
       style={({ pressed }) => [styles.row, !first && styles.divided, ios && pressed && styles.pressed]}>
-      {icon && (
+      {icon?.circle && (
         <View style={[styles.circle, { backgroundColor: colors[icon.circle] }]}>
           <Icon name={icon.name} size={22} color={icon.on ?? 'white'} filled />
+        </View>
+      )}
+      {icon && !icon.circle && (
+        <View style={styles.plainIcon}>
+          <Icon name={icon.name} size={27} color={icon.on ?? 'heading'} />
         </View>
       )}
       {start}
@@ -157,6 +163,7 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  plainIcon: { width: 30, alignItems: 'center' },
   rowTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
   rowText: { fontSize: 14, lineHeight: 19, color: colors.textSecondary },
   unreachable: { gap: 14, paddingVertical: 8 },

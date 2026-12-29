@@ -8,15 +8,18 @@ const ios = Platform.OS === 'ios';
 
 type Props = {
   building: Building;
+  /** "4 min walk", when the phone knows where it is. */
+  walk?: string;
   first?: boolean;
   last?: boolean;
   onPress: () => void;
 };
 
 /** One building in a list. The first and last ones round the list's corners. */
-export function BuildingRow({ building, first = false, last = false, onPress }: Props) {
+export function BuildingRow({ building, walk, first = false, last = false, onPress }: Props) {
   const colors = useColors();
   const styles = useStyles();
+  const details = [building.abbr, walk].filter(Boolean).join(' · ');
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,7 +36,7 @@ export function BuildingRow({ building, first = false, last = false, onPress }: 
       </View>
       <View style={styles.names}>
         <Text style={styles.name}>{building.name}</Text>
-        {building.abbr && <Text style={styles.abbr}>{building.abbr}</Text>}
+        {details !== '' && <Text style={styles.details}>{details}</Text>}
       </View>
       <Icon name="open" size={16} color="textSecondary" />
     </Pressable>
@@ -66,5 +69,5 @@ const useStyles = makeStyles((colors) => ({
   },
   names: { flex: 1 },
   name: { fontSize: 16, fontWeight: '600', color: colors.text },
-  abbr: { fontSize: 14, color: colors.textSecondary },
+  details: { fontSize: 14, color: colors.textSecondary },
 }));

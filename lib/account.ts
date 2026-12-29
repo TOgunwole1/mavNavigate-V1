@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 import { api, ApiError, session, type TokenResponse } from '@/lib/api';
 import { savedEmail, saveEmail } from '@/lib/api/secure-tokens';
+import { clearBlocks } from '@/lib/blocks';
+import { forgetRead } from '@/lib/unread';
 import { nextStep, wrongCodeText, type Account, type Graduation } from '@/lib/sign-up';
 
 export type AccountState =
@@ -35,8 +37,20 @@ const read = () => state;
 
 export const useAccount = () => useSyncExternalStore(subscribe, read, read);
 
+/** The signed-in student's account, or null. */
+export function useMyAccount(): Account | null {
+  const now = useAccount();
+  return now.status === 'in' ? now.account : null;
+}
+
+/** The session starts or ends: whoever comes next may be someone else, whichever screens are open. */
+function newVisit() {
+  clearBlocks();
+  return ++visit;
+}
+
 session.whenRefused((code) => {
-  const at = ++visit;
+  const at = newVisit();
   if (code === 'session_ended') set({ status: 'out' });
   else
     void savedEmail().then((email) => {
@@ -85,20 +99,30 @@ export async function signIn(email: string, code: string) {
     method: 'POST',
     json: { email, code },
   });
-  visit++;
+  newVisit();
   await session.start(answer);
   await saveEmail(email);
   await load();
 }
 
 export async function signOut() {
-  visit++;
+  newVisit();
   const refreshToken = await session.end();
+  await forgetRead();
   set({ status: 'out' });
   // The phone has already forgotten the session. This ends it on the server too, if it can be reached.
   if (refreshToken) {
     await api('/mavnav/account/session/signout', { method: 'POST', json: { refreshToken } }).catch(() => {});
   }
+}
+
+/** Accounts ends every session at once, and removes the rest within minutes. */
+export async function deleteAccount() {
+  await api('/mavnav/account', { method: 'DELETE', auth: true });
+  newVisit();
+  await session.end();
+  await forgetRead();
+  set({ status: 'out' });
 }
 
 /** Sends one answer and keeps what Accounts saved. */
