@@ -5,7 +5,7 @@
 // then: node scripts/building-table.mjs
 //
 // The two JSON files are Overpass replies (`out geom`) for the area around campus: every way and relation
-// with `building`, and roads, railways, water, parks and `landuse=construction`. campus-shapes.mjs gives
+// with `building`, and roads, railways, water and parks. campus-shapes.mjs gives
 // the campus buildings their outlines from the first one. City data © OpenStreetMap contributors, ODbL.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { BufferAttribute, BufferGeometry, EdgesGeometry, ShapeUtils, Vector2 } from 'three';
@@ -367,7 +367,7 @@ const city = group('City_Buildings');
 for (const [key, { points, color, index }] of tiles) meshAt(city, `City_Buildings_${key}`, points, { color, index });
 
 const WIDTHS = { motorway: 26, trunk: 24, primary: 15, secondary: 13, tertiary: 11, motorway_link: 8, primary_link: 8, secondary_link: 8 };
-const layers = { City_Green: [], City_Water: [], City_Rail: [], City_Streets: [], City_Roads: [], Construction: [] };
+const layers = { City_Green: [], City_Water: [], City_Rail: [], City_Streets: [], City_Roads: [] };
 for (const name in layers) layers[name] = { points: [], index: [] };
 
 function ribbon({ points, index }, line, meters, skipInside) {
@@ -396,10 +396,10 @@ for (const { geometry, tags = {} } of JSON.parse(readFileSync(linesPath)).elemen
   else if (tags.waterway) ribbon(layers.City_Water, line, tags.waterway === 'river' ? 14 : 5, true);
   else {
     const ring = line.slice(0, -1);
-    const site = tags.landuse === 'construction';
-    // Campus has its own grass and water, but not its building sites.
-    if (ring.length < 3 || (site ? !inside(ring[0]) : !near(ring[0], CITY_REACH + 4) || ring.every(inside))) continue;
-    const { points, index } = site ? layers.Construction : tags.natural === 'water' ? layers.City_Water : layers.City_Green;
+    // Building sites are left out: without a label they look like a mistake.
+    if (tags.landuse === 'construction') continue;
+    if (ring.length < 3 || !near(ring[0], CITY_REACH + 4) || ring.every(inside)) continue;
+    const { points, index } = tags.natural === 'water' ? layers.City_Water : layers.City_Green;
     const first = points.length / 3;
     for (const { x, z } of ring) points.push(x, 0, z);
     const corners = ring.map(({ x, z }) => new Vector2(x, z));
