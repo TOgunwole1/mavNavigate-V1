@@ -83,7 +83,7 @@ export default function PostPlaceScreen() {
         }
         ListEmptyComponent={
           <Message
-            icon="search"
+            emoji="noMatch"
             heading={`No building matches “${text.trim()}”`}
             body="Check the spelling, or try the building’s short name.">
             <Button label="Clear search" onPress={() => field.current?.clear()} />

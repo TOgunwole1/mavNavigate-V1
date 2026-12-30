@@ -31,7 +31,7 @@ const TABS: { tab: Tab; label: string }[] = [
 export default function SocialScreen() {
   return (
     <PageColors>
-      <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+      <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
         <Board />
       </MembersOnly>
     </PageColors>
@@ -189,11 +189,11 @@ function NoPosts({ tab, status }: { tab: Tab; status: Feed['status'] }) {
   return (
     <View style={styles.message}>
       {status === 'failed' ? (
-        <Message icon="social" heading="Posts didn’t load" body="Check your connection. The map still works offline.">
+        <Message emoji="friends" heading="Posts didn’t load" body="Check your connection. The map still works offline.">
           <Button label="Try again" onPress={() => retryFeed(tab)} />
         </Message>
       ) : (
-        <Message icon="comments" heading="Nothing here yet" body="Write the first post, or find students to connect with.">
+        <Message emoji="message" heading="Nothing here yet" body="Write the first post, or find students to connect with.">
           <Button label="Write a post" icon="add" onPress={() => router.navigate('/new-post')} />
           <Button label="Find students" kind="secondary" onPress={() => router.navigate('/find')} />
         </Message>

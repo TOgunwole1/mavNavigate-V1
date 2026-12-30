@@ -25,7 +25,7 @@ const android = Platform.OS === 'android';
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <PostPage key={id} postId={Number(id)} />
     </MembersOnly>
   );
@@ -77,9 +77,9 @@ function PostPage({ postId }: { postId: number }) {
           {found.status === 'loading' && (
             <ActivityIndicator accessibilityLabel="Loading" size="large" color={colors.accent} style={styles.loading} />
           )}
-          {found.status === 'missing' && <Message icon="social" heading="That post isn’t available" />}
+          {found.status === 'missing' && <Message emoji="noMatch" heading="That post isn’t available" />}
           {found.status === 'failed' && (
-            <Message icon="social" heading="The post didn’t load" body="Check your connection.">
+            <Message emoji="friends" heading="The post didn’t load" body="Check your connection.">
               <Button label="Try again" onPress={retry} />
             </Message>
           )}

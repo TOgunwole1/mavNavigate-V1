@@ -30,11 +30,11 @@ export default function BlockedScreen() {
       {status === 'loading' || retrying ? (
         <ActivityIndicator accessibilityLabel="Loading" size="large" color={colors.accent} style={styles.loading} />
       ) : status === 'failed' ? (
-        <Message icon="social" heading="The list didn’t load" body="Check your connection.">
+        <Message emoji="friends" heading="The list didn’t load" body="Check your connection.">
           <Button label="Try again" onPress={() => void retry()} />
         </Message>
       ) : items.length === 0 && !next ? (
-        <Message icon="social" heading="You haven’t blocked anyone" />
+        <Message emoji="friends" heading="You haven’t blocked anyone" />
       ) : (
         <>
           <Rows>

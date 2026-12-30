@@ -77,9 +77,9 @@ function Mine() {
         </View>
       )}
       {status !== 'ready' ? (
-        <ListState status={status} icon="market" what="Your listings" onRetry={retry} />
+        <ListState status={status} emoji="market" what="Your listings" onRetry={retry} />
       ) : items.length === 0 && !next ? (
-        <Message icon="market" heading="Nothing here yet" body="What you sell shows here.">
+        <Message emoji="market" heading="Nothing here yet" body="What you sell shows here.">
           <Button label="Sell" icon="add" onPress={sell} />
         </Message>
       ) : (

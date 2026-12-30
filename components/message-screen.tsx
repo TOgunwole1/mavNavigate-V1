@@ -2,12 +2,20 @@ import type { ReactNode } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/ui/icon';
-import type { IconName } from '@/components/ui/icon-names';
 import { makeStyles } from '@/hooks/useColors';
 
+/** Text, so each phone draws them in its own style: Apple's on iPhone, usually Google's on Android. */
+const EMOJIS = {
+  noMatch: '❓',
+  event: '📅',
+  message: '💬',
+  market: '🏷️',
+  friends: '🧑‍🤝‍🧑',
+};
+export type MessageEmoji = keyof typeof EMOJIS;
+
 type MessageProps = {
-  icon: IconName;
+  emoji: MessageEmoji;
   heading: string;
   body?: string;
   /** Buttons, most important first. */
@@ -37,12 +45,15 @@ export function MessageScreen({ title, subtitle, ...message }: Props) {
   );
 }
 
-export function Message({ icon, heading, body, children }: MessageProps) {
+export function Message({ emoji, heading, body, children }: MessageProps) {
   const styles = useStyles();
   return (
     <View style={styles.message}>
-      <View style={styles.circle}>
-        <Icon name={icon} size={64} filled />
+      {/* Decoration: the heading says it all to a screen reader. */}
+      <View aria-hidden style={styles.emoji}>
+        <Text allowFontScaling={false} style={styles.emojiText}>
+          {EMOJIS[emoji]}
+        </Text>
       </View>
       <Text accessibilityRole="header" style={styles.heading}>
         {heading}
@@ -63,14 +74,9 @@ const useStyles = makeStyles((colors) => ({
   },
   subtitle: { marginTop: 4, fontSize: 17, color: colors.textSecondary },
   message: { marginTop: 80, paddingHorizontal: 10, alignItems: 'center' },
-  circle: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: colors.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  emoji: { height: 112, justifyContent: 'center' },
+  // Taller than the emoji, which is cut off otherwise.
+  emojiText: { fontSize: 72, lineHeight: 92, textAlign: 'center', color: colors.text },
   heading: {
     marginTop: 26,
     fontSize: 25,

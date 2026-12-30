@@ -32,7 +32,7 @@ export default function MyProfileScreen() {
     }, [router, signedOut])
   );
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <Mine />
     </MembersOnly>
   );
@@ -85,7 +85,7 @@ function Mine() {
           {mine.status === 'loading' ? (
             <ActivityIndicator accessibilityLabel="Loading" size="large" color={colors.accent} style={styles.loading} />
           ) : (
-            <Message icon="profile" heading="Your profile didn’t load" body="Check your connection.">
+            <Message emoji="friends" heading="Your profile didn’t load" body="Check your connection.">
               <Button label="Try again" onPress={() => void loadMyProfile()} />
             </Message>
           )}

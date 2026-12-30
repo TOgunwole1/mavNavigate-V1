@@ -15,7 +15,7 @@ import { RoundButton } from '@/components/ui/round-button';
 import { makeStyles, PageColors, useColors } from '@/hooks/useColors';
 import { clearHidden, useHidden } from '@/lib/hidden';
 import { clearListings, filterListings, loadListings, moreListings, sellerOf, useBrowse } from '@/lib/listings';
-import { CATEGORIES, filterParts, isFiltered, isListingHidden, NO_FILTER, noMatchText, priceText, type ListingItem } from '@/lib/market';
+import { CATEGORIES, filterParts, isFiltered, isListingHidden, isOnlyCategory, NO_FILTER, noMatchText, priceText, type ListingItem } from '@/lib/market';
 import { clearNewListing } from '@/lib/new-listing';
 
 const android = Platform.OS === 'android';
@@ -185,15 +185,15 @@ function NoItems() {
   return (
     <View style={styles.message}>
       {status === 'failed' ? (
-        <Message icon="market" heading="Items didn’t load" body="Check your connection. The map still works offline.">
+        <Message emoji="market" heading="Items didn’t load" body="Check your connection. The map still works offline.">
           <Button label="Try again" onPress={() => filterListings(filter)} />
         </Message>
       ) : isFiltered(filter) ? (
-        <Message icon="search" heading={noMatchText(filter)}>
+        <Message emoji={isOnlyCategory(filter) ? 'market' : 'noMatch'} heading={noMatchText(filter)}>
           <Button label="Clear filters" onPress={() => filterListings(NO_FILTER)} />
         </Message>
       ) : (
-        <Message icon="market" heading="Nothing here yet" body="Sell the first item.">
+        <Message emoji="market" heading="Nothing here yet" body="Sell the first item.">
           <Button label="Sell" icon="add" onPress={() => router.navigate('/new-listing')} />
         </Message>
       )}

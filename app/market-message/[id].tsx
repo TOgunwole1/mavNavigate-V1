@@ -61,11 +61,11 @@ function FirstMessage({ listingId }: { listingId: number }) {
       ) : (
         <View style={styles.message}>
           {found.status === 'missing' ? (
-            <Message icon="market" heading="That listing isn’t available" />
+            <Message emoji="noMatch" heading="That listing isn’t available" />
           ) : (
             <ListState
               status={found.status === 'failed' ? 'failed' : 'loading'}
-              icon="market"
+              emoji="market"
               what="The listing"
               onRetry={retry}
             />

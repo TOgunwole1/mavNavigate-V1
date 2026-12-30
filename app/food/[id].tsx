@@ -39,7 +39,7 @@ export default function FoodScreen() {
     return (
       <View style={styles.screen}>
         {top}
-        <Message icon="grubs" heading="Place not found" />
+        <Message emoji="noMatch" heading="Place not found" />
       </View>
     );
   }

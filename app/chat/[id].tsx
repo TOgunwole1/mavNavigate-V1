@@ -29,7 +29,7 @@ const { messageMost } = Settings.social;
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <ChatPage key={id} chatId={Number(id)} />
     </MembersOnly>
   );
@@ -115,9 +115,9 @@ function ChatPage({ chatId }: { chatId: number }) {
           {status === 'loading' && (
             <ActivityIndicator accessibilityLabel="Loading" size="large" color={colors.accent} style={styles.loading} />
           )}
-          {status === 'missing' && <Notice icon="chat" heading="That chat isn’t available" />}
+          {status === 'missing' && <Notice emoji="noMatch" heading="That chat isn’t available" />}
           {status === 'failed' && (
-            <Notice icon="chat" heading="The chat didn’t load" body="Check your connection.">
+            <Notice emoji="message" heading="The chat didn’t load" body="Check your connection.">
               <Button label="Try again" onPress={retry} />
             </Notice>
           )}

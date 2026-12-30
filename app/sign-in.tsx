@@ -50,7 +50,7 @@ export default function SignInScreen() {
   if (status === 'failed') {
     return (
       <FormPage title="Sign in" leave="close" onLeave={close}>
-        <Message icon="profile" heading="Your account didn’t load" body="Check your connection.">
+        <Message emoji="friends" heading="Your account didn’t load" body="Check your connection.">
           <Button label="Try again" onPress={() => void retryAccount()} />
         </Message>
       </FormPage>

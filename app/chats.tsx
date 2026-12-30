@@ -23,7 +23,7 @@ import { lookAt, seeRequests, useLatest } from '@/lib/unread';
 
 export default function ChatsScreen() {
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <Chats />
     </MembersOnly>
   );
@@ -87,7 +87,7 @@ function Chats() {
       {status !== 'ready' ? (
         <ListState status={status} onRetry={retry} />
       ) : items.length === 0 ? (
-        <Message icon="chat" heading="Nothing here yet" body="Open a student’s profile, then tap Message.">
+        <Message emoji="message" heading="Nothing here yet" body="Open a student’s profile, then tap Message.">
           <Button label="New chat" icon="add" onPress={newChat} />
           <Button label="Connections" kind="secondary" onPress={() => router.navigate('/connections')} />
         </Message>
