@@ -25,10 +25,11 @@ before(async () => {
   prepareCampus(scene, colors);
 });
 
-test('the table has 131 buildings, 91 of them named', () => {
+test('the table has 97 buildings, all with their own name', () => {
   const buildings = readBuildings(scene);
-  assert.equal(buildings.length, 131);
-  assert.equal(buildings.filter((b) => !b.generic).length, 91);
+  assert.equal(buildings.length, 97);
+  assert.equal(new Set(buildings.map((b) => b.name)).size, 97);
+  assert.ok(buildings.every((b) => !b.generic && !/^Building \d/.test(b.name)));
 });
 
 test('_building_id counts from 0 and matches the table', () => {

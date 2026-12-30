@@ -4,12 +4,14 @@
 // node --import ./tests/register.mjs scripts/campus-scene.mjs <uta_campus_mobile_plain.glb> <buildings.json> <lines.json>
 // then: node scripts/building-table.mjs
 //
-// The two JSON files are Overpass replies (`out geom`) for the area around campus: `way[building]`,
-// and roads, railways, water and parks. City data © OpenStreetMap contributors, ODbL.
+// The two JSON files are Overpass replies (`out geom`) for the area around campus: every way and relation
+// with `building`, and roads, railways, water, parks and `landuse=construction`. campus-shapes.mjs gives
+// the campus buildings their outlines from the first one. City data © OpenStreetMap contributors, ODbL.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { BufferAttribute, BufferGeometry, EdgesGeometry, ShapeUtils, Vector2 } from 'three';
 
 import { METERS_PER_UNIT, toGround } from '../lib/campus-coordinates.ts';
+import { matchShapes, outlineOf, overlap, squaresIn } from './campus-shapes.mjs';
 
 const [modelPath, buildingsPath, linesPath] = process.argv.slice(2);
 if (!linesPath) throw new Error('Give the plain model and the two Overpass files.');
@@ -180,47 +182,112 @@ for (const name of ['Tree_Crowns', 'Tree_Trunks']) {
 }
 
 const table = source.nodes.find((node) => node.name === 'Buildings').extras.buildings;
+/** The model's walls and roofs in model units, with buildings at their drawn height. */
+const parts = [...meshes].filter(([name]) => name.startsWith('Buildings_')).map(([name, { node, primitive }]) => {
+  const { attributes } = primitive;
+  const { scale, translation } = taller(node);
+  return {
+    name,
+    position: read(attributes.POSITION).map((value, i) => value * scale[i % 3] + translation[i % 3]),
+    normal: read(attributes.NORMAL),
+    uv: attributes.TEXCOORD_0 === undefined ? undefined : read(attributes.TEXCOORD_0),
+    id: read(attributes._BUILDING_ID).map(Math.round),
+    index: read(primitive.indices),
+  };
+});
+const ROOFS = 'Buildings_Roofs';
+const footprints = table.map(() => new Set());
+/** Which kind of wall each building has most of. */
+const walls = table.map(() => new Map());
+for (const { name, position, id, index } of parts)
+  for (let i = 0; i < index.length; i += 3) {
+    const ring = index.slice(i, i + 3).map((n) => [position[n * 3], position[n * 3 + 2]]);
+    squaresIn([ring]).forEach((square) => footprints[id[index[i]]].add(square));
+    if (name !== ROOFS) walls[id[index[i]]].set(name, (walls[id[index[i]]].get(name) ?? 0) + 1);
+  }
+const outlines = JSON.parse(readFileSync(buildingsPath)).elements.map(outlineOf);
+const campus = matchShapes(table, footprints, outlines);
+
+const FOOT = 0.74;
+/** The model's windows repeat this often along a wall, and once a floor. */
+const WINDOWS_PER_UNIT = 56.25;
+const built = new Map(parts.map(({ name }) => [name, { position: [], normal: [], uv: [], id: [], color: [], index: [] }]));
+function point(part, at, normal, uv, id, gray) {
+  part.position.push(...at);
+  part.normal.push(...normal);
+  part.uv.push(...uv);
+  part.color.push(gray, gray, gray, 1);
+  return part.id.push(id) - 1;
+}
+/** Kept shapes of buildings with no name. The city draws them. */
+const nameless = [];
+for (const { name, position, normal, uv, id, index } of parts) {
+  const part = built.get(name);
+  const moved = new Map();
+  for (let i = 0; i < index.length; i += 3) {
+    const old = id[index[i]];
+    if (!campus.keeps.has(old)) continue;
+    const corners = index.slice(i, i + 3);
+    if (campus.now[old] === null) {
+      nameless.push({ roof: name === ROOFS, corners: corners.map((n) => position.slice(n * 3, n * 3 + 3)) });
+      continue;
+    }
+    for (const n of corners) {
+      if (!moved.has(n)) {
+        const at = position.slice(n * 3, n * 3 + 3);
+        moved.set(n, point(part, at, normal.slice(n * 3, n * 3 + 3), uv?.slice(n * 2, n * 2 + 2) ?? [0, 0], campus.now[old], at[1] < 0.0005 ? FOOT : 1));
+      }
+      part.index.push(moved.get(n));
+    }
+  }
+}
+/** Rings that turn the right way for walls and roofs: the outer one, then the holes. */
+function turned({ outer, holes }) {
+  const turn = (ring, sign) => {
+    const corners = simplify(ring.map(([x, z]) => ({ x, z }))).map(({ x, z }) => new Vector2(x, z));
+    return Math.sign(ShapeUtils.area(corners)) === sign ? corners : corners.reverse();
+  };
+  return [turn(outer, 1), ...holes.map((hole) => turn(hole, -1))];
+}
+for (const { id, like, floors, height_m, ...shape } of campus.shapes) {
+  const top = (height_m / HEIGHT_METERS_PER_UNIT) * TALLER;
+  const kind = like === null ? (campus.list[id].type === 'garage' ? 'Buildings_Walls_fac_garage' : 'Buildings_Walls_fac_plain') : [...walls[like]].sort((a, b) => b[1] - a[1])[0][0];
+  const roof = built.get(ROOFS);
+  const wall = built.get(kind);
+  const rings = turned(shape);
+  const first = roof.id.length;
+  for (const { x, y } of rings.flat()) point(roof, [x, top, y], [0, 1, 0], [0, 0], id, 1);
+  for (const [a, b, c] of ShapeUtils.triangulateShape(rings[0], rings.slice(1))) roof.index.push(first + a, first + c, first + b);
+  for (const ring of rings) {
+    let along = 0;
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      const span = a.distanceTo(b);
+      if (span === 0) return;
+      const out = [(b.y - a.y) / span, 0, -(b.x - a.x) / span];
+      const [from, to] = [along * WINDOWS_PER_UNIT, (along + span) * WINDOWS_PER_UNIT];
+      along += span;
+      const [p, q, r, s] = [[a, 0, from], [b, 0, to], [b, 1, to], [a, 1, from]].map(([{ x, y }, up, u]) =>
+        point(wall, [x, up * top, y], out, [u, up * (floors + 0.24)], id, up ? 1 : FOOT)
+      );
+      wall.index.push(p, r, q, p, s, r);
+    });
+  }
+}
+
 const raise = ([x, y, z]) => [x, +(y * TALLER).toFixed(5), z];
 const buildings = group('Buildings', {
-  buildings: table.map((entry) => ({ ...entry, center: raise(entry.center), label_point: raise(entry.label_point) })),
+  buildings: campus.list.map((entry) => ({ ...entry, center: raise(entry.center), label_point: raise(entry.label_point) })),
 });
-const boxes = table.map(() => [Infinity, -Infinity, Infinity, -Infinity]);
-let edges;
-for (const [name, { node, primitive }] of meshes) {
-  if (!name.startsWith('Buildings_')) continue;
-  const { attributes } = primitive;
-  const position = read(attributes.POSITION);
-  const index = read(primitive.indices);
-  const id = read(attributes._BUILDING_ID);
-  const roof = name === 'Buildings_Roofs';
-  for (let i = 0; i < id.length; i++) {
-    const box = boxes[Math.round(id[i])];
-    const x = position[i * 3] * node.scale[0] + node.translation[0];
-    const z = position[i * 3 + 2] * node.scale[2] + node.translation[2];
-    box.splice(0, 4, Math.min(box[0], x), Math.max(box[1], x), Math.min(box[2], z), Math.max(box[3], z));
-  }
-  let color;
-  if (roof) {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(Float32Array.from(position), 3));
-    geometry.setIndex(index);
-    edges = { position: [...new EdgesGeometry(geometry, 25).attributes.position.array], ...taller(node) };
-  } else {
-    const heights = position.filter((_, i) => i % 3 === 1);
-    const lowest = heights.reduce((a, b) => Math.min(a, b));
-    color = heights.flatMap((y) => (y - lowest < 0.0005 ? [0.74, 0.74, 0.74, 1] : [1, 1, 1, 1]));
-  }
-  mesh(buildings, name, {
-    position,
-    normal: read(attributes.NORMAL),
-    uv: roof ? undefined : read(attributes.TEXCOORD_0),
-    id,
-    color,
-    index,
-    ...taller(node),
-  });
+for (const [name, { position, uv, color, ...rest }] of built)
+  meshAt(buildings, name, position, name === ROOFS ? rest : { ...rest, uv, color });
+{
+  const { position, index } = built.get(ROOFS);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(Float32Array.from(position), 3));
+  geometry.setIndex(index);
+  meshAt(group('Roof_Edges_Group'), 'Roof_Edges', [...new EdgesGeometry(geometry, 25).attributes.position.array], { mode: 1 });
 }
-mesh(group('Roof_Edges_Group'), 'Roof_Edges', { ...edges, mode: 1 });
 
 // The city around it
 
@@ -228,7 +295,6 @@ const near = ({ x, z }, reach) =>
   x > CAMPUS.east - reach && x < CAMPUS.west + reach && z > CAMPUS.south - reach && z < CAMPUS.north + reach;
 /** Well inside the campus ground, where the model has its own streets. */
 const inside = (point) => near(point, -0.28);
-const ringOf = (geometry) => geometry.slice(0, -1).map(({ lat, lon }) => toGround({ latitude: lat, longitude: lon }));
 
 /** Leaves out corners that barely change the shape. */
 function simplify(ring) {
@@ -241,30 +307,35 @@ function simplify(ring) {
   return kept.length >= 3 ? kept : ring;
 }
 
+const taken = new Set(campus.covered.flatMap((squares) => [...squares]));
+/** Part of a named campus building already. */
+const onCampus = (shape) => {
+  const squares = squaresIn([shape.outer, ...shape.holes]);
+  return overlap(squares, taken) > 0.1 * squares.size;
+};
+
 const tiles = new Map();
 let cityBuildings = 0;
-for (const { geometry, tags } of JSON.parse(readFileSync(buildingsPath)).elements) {
-  const ring = simplify(ringOf(geometry));
-  if (ring.length < 3) continue;
+function tileAt({ x, z }) {
+  const key = `${Math.floor(x / TILE)}_${Math.floor(z / TILE)}`;
+  if (!tiles.has(key)) tiles.set(key, { points: [], color: [], index: [] });
+  return tiles.get(key);
+}
+const cityShapes = outlines.flatMap((outline) => (campus.used.has(outline) ? [] : outline.shapes.map((shape) => ({ ...shape, tags: outline.tags }))));
+for (const { tags, ...shape } of cityShapes) {
   const middle = {
-    x: ring.reduce((sum, point) => sum + point.x, 0) / ring.length,
-    z: ring.reduce((sum, point) => sum + point.z, 0) / ring.length,
+    x: shape.outer.reduce((sum, [x]) => sum + x, 0) / shape.outer.length,
+    z: shape.outer.reduce((sum, [, z]) => sum + z, 0) / shape.outer.length,
   };
-  if (!near(middle, CITY_REACH)) continue;
-  const onCampus = ([east, west, south, north]) =>
-    middle.x > east - 0.03 && middle.x < west + 0.03 && middle.z > south - 0.03 && middle.z < north + 0.03;
-  if (boxes.some(onCampus)) continue;
-  const corners = ring.map(({ x, z }) => new Vector2(x, z));
-  const signed = ShapeUtils.area(corners);
-  const area = Math.abs(signed) * METERS_PER_UNIT ** 2;
+  if (!near(middle, CITY_REACH) || onCampus(shape)) continue;
+  const rings = turned(shape);
+  const area = Math.abs(rings.reduce((sum, ring) => sum + ShapeUtils.area(ring), 0)) * METERS_PER_UNIT ** 2;
   if (area < (near(middle, SMALL_REACH) ? 40 : 260)) continue;
-  if (signed < 0) corners.reverse();
 
   const meters = parseFloat(tags.height) || Number(tags['building:levels'] ?? 0) * 3.3 || (area > 1500 ? 8 : 4.5);
   const height = meters / HEIGHT_METERS_PER_UNIT;
-  const key = `${Math.floor(middle.x / TILE)}_${Math.floor(middle.z / TILE)}`;
-  if (!tiles.has(key)) tiles.set(key, { points: [], color: [], index: [] });
-  const { points, color, index } = tiles.get(key);
+  const { points, color, index } = tileAt(middle);
+  const corners = rings.flat();
   const first = points.length / 3;
   const n = corners.length;
   // Three rings: the roof, then the top and the darker foot of the walls.
@@ -273,18 +344,30 @@ for (const { geometry, tags } of JSON.parse(readFileSync(buildingsPath)).element
       points.push(corner.x, y, corner.y);
       color.push(gray, gray, gray, 1);
     }
-  for (const [a, b, c] of ShapeUtils.triangulateShape(corners, [])) index.push(first + a, first + c, first + b);
-  for (let i = 0; i < n; i++) {
-    const [top, nextTop] = [first + n + i, first + n + ((i + 1) % n)];
-    index.push(top, nextTop, top + n, nextTop, nextTop + n, top + n);
+  for (const [a, b, c] of ShapeUtils.triangulateShape(rings[0], rings.slice(1))) index.push(first + a, first + c, first + b);
+  let start = first + n;
+  for (const ring of rings) {
+    ring.forEach((_, i) => {
+      const [top, nextTop] = [start + i, start + ((i + 1) % ring.length)];
+      index.push(top, nextTop, top + n, nextTop, nextTop + n, top + n);
+    });
+    start += ring.length;
   }
   cityBuildings += 1;
+}
+for (const { roof, corners } of nameless) {
+  const { points, color, index } = tileAt({ x: corners[0][0], z: corners[0][2] });
+  for (const [x, y, z] of corners) {
+    const gray = roof ? 1 : y > 0.0005 ? 0.95 : 0.87;
+    index.push(points.push(x, y / TALLER, z) / 3 - 1);
+    color.push(gray, gray, gray, 1);
+  }
 }
 const city = group('City_Buildings');
 for (const [key, { points, color, index }] of tiles) meshAt(city, `City_Buildings_${key}`, points, { color, index });
 
 const WIDTHS = { motorway: 26, trunk: 24, primary: 15, secondary: 13, tertiary: 11, motorway_link: 8, primary_link: 8, secondary_link: 8 };
-const layers = { City_Green: [], City_Water: [], City_Rail: [], City_Streets: [], City_Roads: [] };
+const layers = { City_Green: [], City_Water: [], City_Rail: [], City_Streets: [], City_Roads: [], Construction: [] };
 for (const name in layers) layers[name] = { points: [], index: [] };
 
 function ribbon({ points, index }, line, meters, skipInside) {
@@ -313,8 +396,10 @@ for (const { geometry, tags = {} } of JSON.parse(readFileSync(linesPath)).elemen
   else if (tags.waterway) ribbon(layers.City_Water, line, tags.waterway === 'river' ? 14 : 5, true);
   else {
     const ring = line.slice(0, -1);
-    if (ring.length < 3 || !near(ring[0], CITY_REACH + 4) || ring.every(inside)) continue;
-    const { points, index } = tags.natural === 'water' ? layers.City_Water : layers.City_Green;
+    const site = tags.landuse === 'construction';
+    // Campus has its own grass and water, but not its building sites.
+    if (ring.length < 3 || (site ? !inside(ring[0]) : !near(ring[0], CITY_REACH + 4) || ring.every(inside))) continue;
+    const { points, index } = site ? layers.Construction : tags.natural === 'water' ? layers.City_Water : layers.City_Green;
     const first = points.length / 3;
     for (const { x, z } of ring) points.push(x, 0, z);
     const corners = ring.map(({ x, z }) => new Vector2(x, z));

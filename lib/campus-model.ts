@@ -49,6 +49,7 @@ const GROUND_ORDER = [
   'Walkways',
   'Lawns',
   'Athletic_Fields',
+  'Construction',
 ];
 
 export type SolidColors = {
