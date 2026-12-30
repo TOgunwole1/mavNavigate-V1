@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MembersOnly } from '@/components/members-only';
@@ -8,23 +8,23 @@ import { Message as Notice } from '@/components/message-screen';
 import { ChatMenu } from '@/components/social/chat-menu';
 import { ChatTop } from '@/components/social/chat-top';
 import { CommentBox } from '@/components/social/comment-box';
+import { Thread } from '@/components/social/thread';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
 import { Settings } from '@/constants/settings';
 import { makeStyles, useColors } from '@/hooks/useColors';
 import { useChat } from '@/hooks/useChat';
-import { useMinute } from '@/hooks/useMinute';
 import { useSubmit } from '@/hooks/useSubmit';
 import { socialFailure } from '@/lib/board';
 import { block } from '@/lib/blocks';
 import { declineChat, deleteChat } from '@/lib/chats';
 import { useHidden } from '@/lib/hidden';
-import { isGone, isHidden, messageTime, startsAfterPause } from '@/lib/social';
+import { isGone, isHidden } from '@/lib/social';
 import { chatRemoved } from '@/lib/unread';
 
 const android = Platform.OS === 'android';
-const { chatPauseMs, messageMost } = Settings.social;
+const { messageMost } = Settings.social;
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,7 +40,6 @@ function ChatPage({ chatId }: { chatId: number }) {
   const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const now = useMinute();
   const bottom = Math.max(insets.bottom, 16);
   const { status, other, open, request, items: all, nextCursor, older, retry, loadOlder, send, accept } = useChat(chatId);
   const hidden = useHidden();
@@ -125,50 +124,17 @@ function ChatPage({ chatId }: { chatId: number }) {
         </View>
       ) : (
         <>
-          <FlatList
-            inverted
-            data={items}
-            keyExtractor={({ messageId }) => `${messageId}`}
-            keyboardDismissMode="interactive"
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.thread}
-            onEndReachedThreshold={0.4}
-            onEndReached={() => void loadOlder()}
-            renderItem={({ item, index }) => {
-              const before = items[index + 1];
-              // The oldest one here isn't the first of the chat while there are more to load.
-              const timed = (before || !nextCursor) && startsAfterPause(item, before, chatPauseMs);
-              return (
-                <View>
-                  {timed && <Text style={styles.time}>{messageTime(item.sentAt, now)}</Text>}
-                  <Pressable
-                    accessible
-                    // Their words can be reported, and mine can be selected to copy.
-                    disabled={item.mine}
-                    accessibilityHint={item.mine ? undefined : 'Touch and hold to report it'}
-                    onLongPress={() => report('message', item.messageId)}
-                    accessibilityLabel={`${item.mine ? 'You' : (other?.alias ?? '')}: ${item.body}`}
-                    style={[styles.bubble, item.mine ? styles.mine : styles.theirs]}>
-                    <Text selectable={item.mine} style={[styles.words, item.mine && styles.myWords]}>
-                      {item.body}
-                    </Text>
-                  </Pressable>
-                </View>
-              );
-            }}
-            // Upside down like the list, so this is at the top.
-            ListFooterComponent={
-              older === 'loading' ? (
-                <ActivityIndicator accessibilityLabel="Loading" color={colors.accent} style={styles.older} />
-              ) : older === 'failed' ? (
-                <View style={styles.older}>
-                  <Button label="Load older messages" kind="secondary" onPress={() => void loadOlder(true)} />
-                </View>
-              ) : nextCursor || request ? undefined : (
-                <Text style={styles.privacy}>
-                  Only the two of you can open this chat in the app. Share personal details only if you want to.
-                </Text>
-              )
+          <Thread
+            items={items}
+            alias={other?.alias ?? ''}
+            nextCursor={nextCursor}
+            older={older}
+            onOlder={(again) => void loadOlder(again)}
+            onReport={(messageId) => report('message', messageId)}
+            note={
+              request
+                ? undefined
+                : 'Only the two of you can open this chat in the app. Share personal details only if you want to.'
             }
           />
           {open ? (
@@ -220,15 +186,6 @@ const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.page },
   message: { flex: 1, paddingHorizontal: 18 },
   loading: { marginTop: 80 },
-  thread: { paddingVertical: 10, paddingHorizontal: 14 },
-  time: { marginTop: 18, marginBottom: 8, fontSize: 13, fontWeight: '600', textAlign: 'center', color: colors.textSecondary },
-  bubble: { maxWidth: '80%', marginTop: 6, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 22 },
-  mine: { alignSelf: 'flex-end', borderBottomRightRadius: 6, backgroundColor: colors.blue },
-  theirs: { alignSelf: 'flex-start', borderBottomLeftRadius: 6, backgroundColor: colors.fill },
-  words: { fontSize: 17, lineHeight: 23, color: colors.text },
-  myWords: { color: colors.white },
-  older: { paddingVertical: 16 },
-  privacy: { paddingVertical: 16, paddingHorizontal: 30, fontSize: 14, lineHeight: 20, textAlign: 'center', color: colors.textSecondary },
   closed: {
     marginHorizontal: 16,
     marginTop: 8,

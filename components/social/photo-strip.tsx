@@ -4,12 +4,21 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 import { PrivatePhoto } from '@/components/social/private-photo';
 import { makeStyles } from '@/hooks/useColors';
 
-type Props = { paths: string[]; height: number; onPress?: () => void };
+type Props = {
+  paths: string[];
+  height: number;
+  /** As wide as the screen without it. */
+  width?: number;
+  onPress?: () => void;
+  /** Puts the count at the bottom, where buttons lie over the top, and leaves out the dots. */
+  countBelow?: boolean;
+};
 
-/** A post's photos, edge to edge, one at a time. Each loads only once it starts to show. */
-export function PhotoStrip({ paths, height, onPress }: Props) {
+/** The photos of a post or a listing, edge to edge, one at a time. Each loads only once it starts to show. */
+export function PhotoStrip({ paths, height, width: given, onPress, countBelow = false }: Props) {
   const styles = useStyles();
-  const { width } = useWindowDimensions();
+  const screen = useWindowDimensions();
+  const width = given ?? screen.width;
   const [index, setIndex] = useState(0);
   const [reached, setReached] = useState(0);
   const last = paths.length - 1;
@@ -47,16 +56,18 @@ export function PhotoStrip({ paths, height, onPress }: Props) {
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           style={styles.over}>
-          <View style={styles.count}>
+          <View style={[styles.count, countBelow && styles.below]}>
             <Text allowFontScaling={false} style={styles.countText}>
               {index + 1}/{paths.length}
             </Text>
           </View>
-          <View style={styles.dots}>
-            {paths.map((path, position) => (
-              <View key={path} style={[styles.dot, position === index && styles.dotOn]} />
-            ))}
-          </View>
+          {!countBelow && (
+            <View style={styles.dots}>
+              {paths.map((path, position) => (
+                <View key={path} style={[styles.dot, position === index && styles.dotOn]} />
+              ))}
+            </View>
+          )}
         </View>
       )}
     </View>
@@ -75,6 +86,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 14,
     backgroundColor: 'rgba(6, 31, 51, 0.72)',
   },
+  below: { top: 'auto', bottom: 12 },
   countText: { fontSize: 13, fontWeight: '600', color: colors.white },
   dots: {
     position: 'absolute',

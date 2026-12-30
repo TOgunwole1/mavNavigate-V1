@@ -7,10 +7,17 @@ import { Icon } from '@/components/ui/icon';
 import type { IconName } from '@/components/ui/icon-names';
 import { makeStyles, useColors } from '@/hooks/useColors';
 
-type Props = { onDelete: () => void; onBlock: () => void; onReport: () => void; onClose: () => void };
+type Props = {
+  onDelete?: () => void;
+  onBlock: () => void;
+  onReport?: () => void;
+  /** What there is to report. */
+  reportLabel?: string;
+  onClose: () => void;
+};
 
 /** What the three dots on a chat open, drawn over the page, just under them. */
-export function ChatMenu({ onDelete, onBlock, onReport, onClose }: Props) {
+export function ChatMenu({ onDelete, onBlock, onReport, reportLabel = 'Report chat', onClose }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -24,9 +31,9 @@ export function ChatMenu({ onDelete, onBlock, onReport, onClose }: Props) {
   }, [onClose]);
 
   const choices: { label: string; icon: IconName; danger?: boolean; onPress: () => void }[] = [
-    { label: 'Delete chat', icon: 'delete', onPress: onDelete },
+    ...(onDelete ? [{ label: 'Delete chat', icon: 'delete' as const, onPress: onDelete }] : []),
     { label: 'Block user', icon: 'block', onPress: onBlock },
-    { label: 'Report chat', icon: 'flag', danger: true, onPress: onReport },
+    ...(onReport ? [{ label: reportLabel, icon: 'flag' as const, danger: true, onPress: onReport }] : []),
   ];
   return (
     <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={StyleSheet.absoluteFill}>

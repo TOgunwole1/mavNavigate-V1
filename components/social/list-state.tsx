@@ -2,17 +2,26 @@ import { ActivityIndicator } from 'react-native';
 
 import { Message } from '@/components/message-screen';
 import { Button } from '@/components/ui/button';
+import type { IconName } from '@/components/ui/icon-names';
 import { useColors } from '@/hooks/useColors';
 
-/** In place of a list from Social that is still loading, or that didn't load. */
-export function ListState({ status, onRetry }: { status: 'loading' | 'failed'; onRetry: () => void }) {
+type Props = {
+  status: 'loading' | 'failed';
+  icon?: IconName;
+  /** What didn't load, to start a sentence. */
+  what?: string;
+  onRetry: () => void;
+};
+
+/** In place of a list that is still loading, or that didn't load. */
+export function ListState({ status, icon = 'social', what = 'The list', onRetry }: Props) {
   const colors = useColors();
   if (status === 'loading')
     return (
       <ActivityIndicator accessibilityLabel="Loading" size="large" color={colors.accent} style={{ marginTop: 80 }} />
     );
   return (
-    <Message icon="social" heading="The list didn’t load" body="Check your connection.">
+    <Message icon={icon} heading={`${what} didn’t load`} body="Check your connection.">
       <Button label="Try again" onPress={onRetry} />
     </Message>
   );

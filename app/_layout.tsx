@@ -106,6 +106,14 @@ export default function RootLayout() {
           <Stack.Screen name="my-profile" options={{ headerShown: false }} />
           <Stack.Screen name="edit-profile" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
           <Stack.Screen name="connections" options={{ headerShown: false }} />
+          <Stack.Screen name="find-item" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="listing/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="new-listing" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="edit-listing/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="my-listings" options={{ headerShown: false }} />
+          <Stack.Screen name="market-chats" options={{ headerShown: false }} />
+          <Stack.Screen name="market-chat/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="market-message/[id]" options={{ headerShown: false }} />
           {/* Over pages, so it takes their colors, not those of sheets over the map. */}
           <Stack.Screen
             name="report-or-block"

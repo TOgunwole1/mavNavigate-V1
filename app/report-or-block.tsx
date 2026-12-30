@@ -9,14 +9,18 @@ import { makeStyles, useColors } from '@/hooks/useColors';
 import { useSubmit } from '@/hooks/useSubmit';
 import { report, socialFailure } from '@/lib/board';
 import { block } from '@/lib/blocks';
+import { reportInMarket } from '@/lib/listings';
+import type { MarketKind, MarketReason } from '@/lib/market';
 import type { Kind, Reason } from '@/lib/social';
 
-const TITLES: Record<Kind, string> = {
+const TITLES: Record<Kind | MarketKind, string> = {
   post: 'Report this post',
   comment: 'Report this comment',
   profile: 'Report this profile',
   message: 'Report this message',
   chat: 'Report this chat',
+  listing: 'Report this listing',
+  marketMessage: 'Report this message',
 };
 
 const REASONS: { reason: Reason; label: string }[] = [
@@ -26,7 +30,16 @@ const REASONS: { reason: Reason; label: string }[] = [
   { reason: 'other', label: 'Something else' },
 ];
 
-type Params = { kind: Kind; id: string; studentId: string; alias: string };
+const MARKET_REASONS: { reason: MarketReason; label: string }[] = [
+  { reason: 'prohibited_item', label: 'Prohibited item' },
+  { reason: 'scam_or_fake', label: 'Scam or fake' },
+  { reason: 'offensive', label: 'Offensive' },
+  { reason: 'other', label: 'Something else' },
+];
+
+const isMarket = (kind: Kind | MarketKind): kind is MarketKind => kind === 'listing' || kind === 'marketMessage';
+
+type Params = { kind: Kind | MarketKind; id: string; studentId: string; alias: string };
 
 /** The page behind notices for itself that the thing is gone, and closes if that was all it showed. */
 export default function ReportOrBlockScreen() {
@@ -34,12 +47,16 @@ export default function ReportOrBlockScreen() {
   const styles = useStyles();
   const router = useRouter();
   const { kind, id, studentId, alias } = useLocalSearchParams<Params>();
-  const [picked, setPicked] = useState<Reason | null>(null);
+  const [picked, setPicked] = useState<Reason | MarketReason | null>(null);
   const { busy, error, submit } = useSubmit(socialFailure);
 
   const finish = async (work: () => Promise<unknown>) => {
     if (await submit(work)) router.back();
   };
+
+  // Each kind only ever offers its own service's reasons.
+  const send = (reason: Reason | MarketReason) =>
+    isMarket(kind) ? reportInMarket(kind, Number(id), reason as MarketReason) : report(kind, Number(id), reason as Reason);
 
   return (
     <Sheet
@@ -58,7 +75,7 @@ export default function ReportOrBlockScreen() {
             label="Send report"
             kind="danger"
             disabled={busy || !picked}
-            onPress={() => picked && void finish(() => report(kind, Number(id), picked))}
+            onPress={() => picked && void finish(() => send(picked))}
           />
           {/* A chat's menu has its own Block user. */}
           {kind !== 'chat' && (
@@ -73,7 +90,7 @@ export default function ReportOrBlockScreen() {
       }>
       <View accessibilityRole="radiogroup" accessibilityLabel="Reason">
         <Rows>
-          {REASONS.map(({ reason, label }, index) => {
+          {(isMarket(kind) ? MARKET_REASONS : REASONS).map(({ reason, label }, index) => {
             const chosen = reason === picked;
             return (
               <Pressable

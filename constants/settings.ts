@@ -33,6 +33,8 @@ export const Settings = {
     /** A chat shows the time again after a pause this long. */
     chatPauseMs: 60 * 60_000,
   },
+  /** Marketplace's own limits, in characters. */
+  market: { titleMost: 80, descriptionMost: 1000, messageMost: 1000, searchMost: 100 },
   /** The services' own limits for a post or a listing, in photos and bytes. */
   photos: { most: 4, fullMost: 200 * 1024, thumbMost: 20 * 1024 },
   /** Profile photos, which are square. The gateway refuses more than 64 KB for both files together. */

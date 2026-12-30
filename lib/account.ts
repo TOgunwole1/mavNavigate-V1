@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { api, ApiError, session, type TokenResponse } from '@/lib/api';
 import { savedEmail, saveEmail } from '@/lib/api/secure-tokens';
 import { clearBlocks } from '@/lib/blocks';
+import { forgetRules } from '@/lib/sell-rules';
 import { forgetRead } from '@/lib/unread';
 import { nextStep, wrongCodeText, type Account, type Graduation } from '@/lib/sign-up';
 
@@ -108,7 +109,7 @@ export async function signIn(email: string, code: string) {
 export async function signOut() {
   newVisit();
   const refreshToken = await session.end();
-  await forgetRead();
+  await Promise.all([forgetRead(), forgetRules()]);
   set({ status: 'out' });
   // The phone has already forgotten the session. This ends it on the server too, if it can be reached.
   if (refreshToken) {
@@ -121,7 +122,7 @@ export async function deleteAccount() {
   await api('/mavnav/account', { method: 'DELETE', auth: true });
   newVisit();
   await session.end();
-  await forgetRead();
+  await Promise.all([forgetRead(), forgetRules()]);
   set({ status: 'out' });
 }
 
