@@ -26,6 +26,16 @@ function rank(query: string, entry: { name: string; codes: string[]; all: string
   return query.split(' ').every((word) => ` ${entry.all}`.includes(` ${word}`)) ? 6 : null;
 }
 
+/** Named on the map since Dec 30, 2026, but not yet in Social's own list of buildings. */
+export const NOT_IN_SOCIAL = [
+  'Facilities Management Complex',
+  'University Police (west campus)',
+  'Brazos Park',
+  'Park North',
+  'Park Central',
+  'Starbucks',
+];
+
 /** Leaves out the buildings with no known name. An empty search lists every named building. */
 export function createBuildingSearch(buildings: Building[], details: Details) {
   const entries = buildings

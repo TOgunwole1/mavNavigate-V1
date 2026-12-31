@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { Settings } from '../constants/settings.ts';
 import { pickBuilding } from '../lib/building-picker.ts';
-import { createBuildingSearch, nearestFirst, walkMinutes } from '../lib/building-search.ts';
+import { createBuildingSearch, nearestFirst, NOT_IN_SOCIAL, walkMinutes } from '../lib/building-search.ts';
 import { METERS_PER_UNIT } from '../lib/campus-coordinates.ts';
 import { prepareCampus, readBuildings, type Building } from '../lib/campus-model.ts';
 import { groundAt, holdGround, screenAt } from '../lib/map-camera.ts';
@@ -46,7 +46,7 @@ for (const [name, view] of [
   ['straight down', { ...open, tilt: 0 }],
   ['in 2D', { ...open, tilt: 0, flat: true }],
 ] as const) {
-  test(`tapping each of the 131 buildings picks it, ${name}`, () => {
+  test(`tapping each of the 97 buildings picks it, ${name}`, () => {
     const middle = { x: screen.width / 2, y: screen.height / 2 };
     for (const { id, name, label_point: [x, y, z] } of buildings) {
       const over = holdGround({ x, z }, middle, { ...view, distance: 1.2 }, screen);
@@ -112,8 +112,14 @@ test('search matches other names, part names and any word order', () => {
     assert.ok(sci.includes(name), name);
 });
 
-test('search leaves out unnamed buildings and says when nothing matches', () => {
-  assert.equal(names('').length, 91);
+test('a post can be about each of the 91 buildings that Social knows', () => {
+  const known = new Set(buildings.map(({ name }) => name));
+  assert.deepEqual(NOT_IN_SOCIAL.filter((name) => !known.has(name)), []);
+  assert.equal(buildings.length - NOT_IN_SOCIAL.length, 91);
+});
+
+test('search has no numbered buildings and says when nothing matches', () => {
+  assert.equal(names('').length, 97);
   assert.deepEqual(names('Building 01'), []);
   assert.deepEqual(names('gymnasuim'), []);
   assert.deepEqual(names('???'), []);
@@ -154,5 +160,5 @@ test('labels never touch, and ones already showing stay', () => {
   assert.deepEqual(chooseLabels([box(1, 100), box(2, 150)], new Set([2]), rules), [2]);
   assert.equal(labelText('Life Sciences Building'), 'Life Sciences');
   assert.equal(labelText('SEIR Building'), 'SEIR Building');
-  assert.equal(labelOrder(buildings).length, 91);
+  assert.equal(labelOrder(buildings).length, 97);
 });
