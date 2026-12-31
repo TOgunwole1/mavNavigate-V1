@@ -25,7 +25,7 @@ const { searchPauseMs, searchMost } = Settings.social;
 
 export default function FindScreen() {
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <Find />
     </MembersOnly>
   );
@@ -95,7 +95,7 @@ function Results({ words, onClear }: { words: string; onClear: () => void }) {
   if (allStudents.status === 'failed' && allPosts.status === 'failed')
     return (
       <View style={styles.message}>
-        <Message icon="search" heading="The search didn’t work" body="Check your connection.">
+        <Message emoji="noMatch" heading="The search didn’t work" body="Check your connection.">
           <Button
             label="Try again"
             onPress={() => {
@@ -112,7 +112,7 @@ function Results({ words, onClear }: { words: string; onClear: () => void }) {
     return (
       <View style={styles.message}>
         <Message
-          icon="search"
+          emoji="noMatch"
           heading={`No student or post matches “${words}”`}
           body="Check the spelling, or try fewer words. Students are found by the start of their alias.">
           <Button label="Clear search" onPress={onClear} />

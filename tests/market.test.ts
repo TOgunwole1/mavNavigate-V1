@@ -11,6 +11,7 @@ import {
   isFiltered,
   isListingHidden,
   missingText,
+  isOnlyCategory,
   noMatchText,
   NO_DETAILS,
   NO_FILTER,
@@ -80,6 +81,9 @@ test('an empty list says what was looked for', () => {
   assert.equal(noMatchText({ ...NO_FILTER, words: 'lamp', category: 'Other' }), 'No items match “lamp”');
   assert.equal(noMatchText({ ...NO_FILTER, category: 'Bikes' }), 'No items in Bikes yet');
   assert.equal(noMatchText({ ...NO_FILTER, category: 'Bikes', highest: 5 }), 'No items match these filters');
+  assert.equal(isOnlyCategory({ ...NO_FILTER, category: 'Bikes' }), true);
+  assert.equal(isOnlyCategory({ ...NO_FILTER, words: 'lamp' }), false);
+  assert.equal(isOnlyCategory(NO_FILTER), false);
 });
 
 test('a listing says what it still needs', () => {

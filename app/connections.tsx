@@ -19,7 +19,7 @@ import { isGone, studentCount, type Connected } from '@/lib/social';
 export default function ConnectionsScreen() {
   const { chat } = useLocalSearchParams<{ chat?: string }>();
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <Connections forChat={chat === '1'} />
     </MembersOnly>
   );
@@ -61,7 +61,7 @@ function Connections({ forChat }: { forChat: boolean }) {
         />
       ) : nobody && requests.status === 'ready' ? (
         <Message
-          icon="social"
+          emoji="friends"
           heading="No connections yet"
           body="Find a student, then tap Connect. You can chat once they accept.">
           <Button label="Find students" onPress={() => router.navigate('/find')} />

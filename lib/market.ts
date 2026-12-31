@@ -105,10 +105,13 @@ export function filterParts({ words, category, condition, lowest, highest }: Fil
   return parts;
 }
 
+/** Nothing in it means it's empty, not that a search failed. */
+export const isOnlyCategory = (filter: Filter) => filter.category !== null && filterParts(filter).length === 1;
+
 export function noMatchText(filter: Filter) {
   const { words, category } = filter;
   if (words) return `No items match “${words}”`;
-  return category && filterParts(filter).length === 1 ? `No items in ${category} yet` : 'No items match these filters';
+  return isOnlyCategory(filter) ? `No items in ${category} yet` : 'No items match these filters';
 }
 
 /** The query for a page of items, with its `?`, or nothing. */

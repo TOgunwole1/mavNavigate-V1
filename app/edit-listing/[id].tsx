@@ -31,9 +31,9 @@ function EditListing({ listingId }: { listingId: number }) {
   return (
     <FormPage title="Edit listing" leave="close" onLeave={() => router.back()}>
       {found.status === 'missing' ? (
-        <Message icon="market" heading="That listing isn’t available" />
+        <Message emoji="noMatch" heading="That listing isn’t available" />
       ) : (
-        <ListState status={found.status === 'failed' ? 'failed' : 'loading'} icon="market" what="The listing" onRetry={retry} />
+        <ListState status={found.status === 'failed' ? 'failed' : 'loading'} emoji="market" what="The listing" onRetry={retry} />
       )}
     </FormPage>
   );

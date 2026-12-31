@@ -37,7 +37,7 @@ const failure = (error: unknown) =>
 
 export default function EditProfileScreen() {
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <EditProfile />
     </MembersOnly>
   );

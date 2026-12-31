@@ -92,7 +92,7 @@ function OnCampus() {
     return (
       <MessageScreen
         title="On Campus"
-        icon="event"
+        emoji="event"
         heading="Events didn’t load"
         body="Check your connection. The map still works offline.">
         <Button label="Try again" onPress={retry} />
@@ -237,7 +237,7 @@ function Events({ events, chip, now }: { events: Event[]; chip: Chip; now: numbe
     const { heading, body } = NOTHING[chip];
     return (
       <View style={styles.nothing}>
-        <Message icon={chip === 'saved' ? 'like' : 'event'} heading={heading} body={body} />
+        <Message emoji="event" heading={heading} body={body} />
       </View>
     );
   }
@@ -289,7 +289,7 @@ function Results({ events, onClear }: { events: Event[]; onClear: () => void }) 
   if (events.length === 0) {
     return (
       <View style={styles.noMatch}>
-        <Message icon="search" heading="No events found">
+        <Message emoji="noMatch" heading="No events found">
           <Button label="Clear search" onPress={onClear} />
         </Message>
       </View>

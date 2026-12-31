@@ -16,7 +16,7 @@ import { chatTime, isChatRemoved, isGone, oneLine, type ChatRequest } from '@/li
 
 export default function ChatRequestsScreen() {
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <ChatRequests />
     </MembersOnly>
   );
@@ -37,7 +37,7 @@ function ChatRequests() {
       {status !== 'ready' ? (
         <ListState status={status} onRetry={retry} />
       ) : items.length === 0 && !next ? (
-        <Message icon="requests" heading="Nothing here yet" body="Messages from new students wait here until you accept them." />
+        <Message emoji="message" heading="Nothing here yet" body="Messages from new students wait here until you accept them." />
       ) : (
         <>
           <Rows>

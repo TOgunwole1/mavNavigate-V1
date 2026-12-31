@@ -18,7 +18,7 @@ import type { Student } from '@/lib/social';
 export default function FirstMessageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <MembersOnly title="Social" icon="social" heading="Meet other UTA students">
+    <MembersOnly title="Social" emoji="friends" heading="Meet other UTA students">
       <FirstMessage key={id} studentId={Number(id)} />
     </MembersOnly>
   );
@@ -64,9 +64,9 @@ function FirstMessage({ studentId }: { studentId: number }) {
           {status === 'loading' && (
             <ActivityIndicator accessibilityLabel="Loading" size="large" color={colors.accent} style={styles.loading} />
           )}
-          {status === 'missing' && <Notice icon="profile" heading="That student isn’t available" />}
+          {status === 'missing' && <Notice emoji="noMatch" heading="That student isn’t available" />}
           {status === 'failed' && (
-            <Notice icon="profile" heading="The profile didn’t load" body="Check your connection.">
+            <Notice emoji="friends" heading="The profile didn’t load" body="Check your connection.">
               <Button
                 label="Try again"
                 onPress={() => {

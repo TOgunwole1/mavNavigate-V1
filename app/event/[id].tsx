@@ -56,9 +56,9 @@ export default function EventScreen() {
           style={styles.loading}
         />
       )}
-      {found.status === 'missing' && <Message icon="event" heading="Event not found" />}
+      {found.status === 'missing' && <Message emoji="noMatch" heading="Event not found" />}
       {found.status === 'failed' && (
-        <Message icon="event" heading="Events didn’t load" body="Check your connection.">
+        <Message emoji="event" heading="Events didn’t load" body="Check your connection.">
           <Button label="Try again" onPress={retry} />
         </Message>
       )}

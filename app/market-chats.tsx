@@ -41,9 +41,9 @@ function Talks() {
   return (
     <FormPage title="Messages" leave="back" onLeave={() => router.back()}>
       {status !== 'ready' ? (
-        <ListState status={status} icon="chat" what="Your messages" onRetry={retry} />
+        <ListState status={status} emoji="message" what="Your messages" onRetry={retry} />
       ) : items.length === 0 && !next ? (
-        <Message icon="chat" heading="Nothing here yet" body="Open an item, then tap Message seller." />
+        <Message emoji="message" heading="Nothing here yet" body="Open an item, then tap Message seller." />
       ) : (
         <>
           <Rows>

@@ -60,9 +60,9 @@ function ListingPage({ listingId }: { listingId: number }) {
       {!gone && found.status === 'loading' && (
         <ActivityIndicator accessibilityLabel="Loading" size="large" color={colors.accent} style={styles.loading} />
       )}
-      {!gone && found.status === 'missing' && <Message icon="market" heading="That listing isn’t available" />}
+      {!gone && found.status === 'missing' && <Message emoji="noMatch" heading="That listing isn’t available" />}
       {!gone && found.status === 'failed' && (
-        <Message icon="market" heading="The listing didn’t load" body="Check your connection.">
+        <Message emoji="market" heading="The listing didn’t load" body="Check your connection.">
           <Button label="Try again" onPress={retry} />
         </Message>
       )}

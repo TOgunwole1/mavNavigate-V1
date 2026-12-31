@@ -91,9 +91,9 @@ function TalkPage({ conversationId }: { conversationId: number }) {
           {state.status === 'loading' && (
             <ActivityIndicator accessibilityLabel="Loading" size="large" color={colors.accent} style={styles.loading} />
           )}
-          {state.status === 'missing' && <Notice icon="chat" heading="That conversation isn’t available" />}
+          {state.status === 'missing' && <Notice emoji="noMatch" heading="That conversation isn’t available" />}
           {state.status === 'failed' && (
-            <Notice icon="chat" heading="The messages didn’t load" body="Check your connection.">
+            <Notice emoji="message" heading="The messages didn’t load" body="Check your connection.">
               <Button label="Try again" onPress={retry} />
             </Notice>
           )}
