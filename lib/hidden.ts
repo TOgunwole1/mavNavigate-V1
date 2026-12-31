@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import type { MarketKind } from '@/lib/market';
 import { NOTHING_HIDDEN, type Hidden, type Kind } from '@/lib/social';
 
 /**
@@ -25,7 +26,7 @@ const read = () => hidden;
 
 export const useHidden = () => useSyncExternalStore(subscribe, read, read);
 
-export const hideItem = (kind: Kind, id: number) =>
+export const hideItem = (kind: Kind | MarketKind, id: number) =>
   set({ ...hidden, items: new Set(hidden.items).add(`${kind}:${id}`) });
 
 export const hideStudent = (studentId: number) =>

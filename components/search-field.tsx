@@ -16,6 +16,8 @@ type Props = {
   /** Said by screen readers. */
   label?: string;
   maxLength?: number;
+  /** What it starts with. */
+  initialText?: string;
   /** On a white page, where Android's white box wouldn't show. */
   filled?: boolean;
   onChangeText: (text: string) => void;
@@ -24,7 +26,7 @@ type Props = {
 };
 
 /**
- * The search box for buildings and for Social. It keeps its own text: writing it back with `value` while someone types
+ * The search box for buildings, Social and Marketplace. It keeps its own text: writing it back with `value` while someone types
  * quickly doubles or drops letters on Android.
  */
 export function SearchField({
@@ -33,6 +35,7 @@ export function SearchField({
   autoFocus,
   label = 'Search buildings',
   maxLength,
+  initialText = '',
   filled = false,
   onChangeText,
   onSubmit,
@@ -40,7 +43,7 @@ export function SearchField({
   const colors = useColors();
   const styles = useStyles();
   const input = useRef<TextInputInstance>(null);
-  const [typed, setTyped] = useState(false);
+  const [typed, setTyped] = useState(initialText !== '');
   const change = (text: string) => {
     setTyped(text !== '');
     onChangeText(text);
@@ -57,6 +60,7 @@ export function SearchField({
       <TextInput
         ref={input}
         autoFocus={autoFocus}
+        defaultValue={initialText}
         accessibilityLabel={label}
         maxLength={maxLength}
         autoCorrect={false}

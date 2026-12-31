@@ -57,6 +57,8 @@ export const Colors = {
   /** Behind `text`: a place with room, and a busy one. */
   clearSoft: '#CDE7D5',
   orangeSoft: '#F8CFA9',
+  /** Over and done with, under `onBright`: a sold item. */
+  grayPill: '#D0D3D4',
 
   /** Over the map, behind the Android report menu. */
   menuVeil: 'rgba(248, 251, 253, 0.9)',
