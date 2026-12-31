@@ -6,7 +6,7 @@ import { Box3, Mesh, OrthographicCamera, Vector3, type Material, type MeshLamber
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { METERS_PER_UNIT, metersOffCampus, milesText, toCoordinate, toGround } from '../lib/campus-coordinates.ts';
-import { drawFlat, paintCampus, prepareCampus, readBuildings, setRise } from '../lib/campus-model.ts';
+import { drawFlat, fadeSolid, paintBuildings, paintCampus, prepareCampus, readBuildings, setRise } from '../lib/campus-model.ts';
 import { screenAt } from '../lib/map-camera.ts';
 import { createMapCameras } from '../lib/map-cameras.ts';
 import { Settings } from '../constants/settings.ts';
@@ -100,6 +100,40 @@ test('buildings rise from the ground, and cast shadows once they are up', () => 
   setRise(scene, 1);
   assert.ok(Math.abs(top() - full) < 1e-6);
   assert.equal(scene.getObjectByName('Solid_Shadows')!.visible, true);
+});
+
+test('painted buildings lie exactly over their own, and leave the model as it was', () => {
+  const buildings = readBuildings(scene);
+  const parts = () => scene.children.length;
+  const before = parts();
+  const ids = ['Nedderman Hall', 'Woolf Hall'].map((name) => buildings.find((one) => one.name === name)!);
+  const look = { walls: '#0064B1', roofs: '#4080C0' };
+  for (const flat of [false, true]) {
+    if (flat) drawFlat(scene, { ground: {}, city: 'white', buildings: 'gray', shadows: 'gray' });
+    // As when the schedule is ready while the buildings still rise.
+    setRise(scene, 0.4);
+    paintBuildings(scene, new Map(ids.map(({ id }) => [id, look])), flat);
+    setRise(scene, 1);
+    const group = scene.getObjectByName('Painted_Buildings')!;
+    const box = new Box3().setFromObject(group);
+    for (const { center } of ids) assert.ok(box.containsPoint(new Vector3(center[0], 0.1, center[2])));
+    const top = Math.max(...ids.map(({ height_m }) => height_m)) / HEIGHT_METERS_PER_UNIT;
+    assert.ok(Math.abs(box.max.y - top) < 0.02, `${box.max.y} is not ${top}`);
+    assert.ok(box.max.x - box.min.x < 1.5, 'only those two');
+  }
+  paintBuildings(scene, new Map(), false);
+  drawFlat(scene, false);
+  assert.equal(scene.getObjectByName('Painted_Buildings'), undefined);
+  assert.ok(parts() <= before + 1, 'only the 2D shadows may be new');
+});
+
+test('fading makes colors paler, and none stays out', () => {
+  const day = { ...colors, ground: { Lawns: '#00FF00' }, lamps: { bright: 'yellow', dim: 'orange', strength: 1 } };
+  const faded = fadeSolid(day, '#FFFFFF', { buildings: 0.5, ground: 0.25 });
+  assert.notEqual(faded.ground.Lawns, day.ground.Lawns);
+  assert.deepEqual(Object.keys(faded.walls), Object.keys(day.walls));
+  assert.equal(faded.lamps!.strength, 0.5);
+  assert.deepEqual(fadeSolid(day, '#FFFFFF', { buildings: 0, ground: 0 }).ground, { Lawns: '#00ff00' });
 });
 
 /** The center of each building's roofs, by area. */

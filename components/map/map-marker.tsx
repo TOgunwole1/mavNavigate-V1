@@ -9,7 +9,8 @@ import { toGround } from '@/lib/campus-coordinates';
 import type { Point } from '@/lib/map-camera';
 import type { Marker } from '@/lib/reports';
 
-const WIDTH = 44;
+export const MARKER_WIDTH = 44;
+const WIDTH = MARKER_WIDTH;
 const HEIGHT = 52;
 
 const LOOKS: Record<Marker['type'], { icon: IconName; circle: ColorName; on: ColorName }> = {

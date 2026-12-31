@@ -4,12 +4,14 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
+import { DayButtons } from '@/components/map/day-buttons';
 import { ReportButton } from '@/components/map/report-button';
 import { RightNowLine } from '@/components/map/right-now-line';
 import { SearchBar } from '@/components/map/search-bar';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
 import { Colors } from '@/constants/theme';
+import type { MySchedule } from '@/hooks/useSchedule';
 import { milesText } from '@/lib/campus-coordinates';
 import { useSelection } from '@/lib/map-selection';
 import type { MyPosition } from '@/lib/my-position';
@@ -28,6 +30,8 @@ type Props = {
   position: MyPosition;
   onMyPosition: () => void;
   onHidePosition: () => void;
+  /** My schedule, while the map shows it. */
+  schedule?: MySchedule | null;
   /** The map didn't load, so its own buttons have nothing to do. */
   noMap?: boolean;
 };
@@ -41,6 +45,7 @@ export function MapControls({
   position,
   onMyPosition,
   onHidePosition,
+  schedule = null,
   noMap = false,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -113,6 +118,7 @@ export function MapControls({
         {position.status === 'failed' && (
           <Notice text="Your location didn’t load" onClose={onHidePosition} />
         )}
+        {schedule && <DayButtons schedule={schedule} night={night} />}
         {ios && (
           <View style={styles.search}>
             <SearchBar night={night} />

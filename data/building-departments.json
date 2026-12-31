@@ -77,7 +77,7 @@
     },
     "University Hall": {
       "abbr": "UH",
-      "searchAliases": [],
+      "searchAliases": ["UIH"],
       "departments": ["Political Science", "Criminology and Criminal Justice", "Sociology and Anthropology"],
       "units": ["Political Science (Room 206)", "Criminology and Criminal Justice (Room 362)", "Sociology and Anthropology (Room 430)"]
     },

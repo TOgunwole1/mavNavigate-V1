@@ -8,7 +8,7 @@ import { makeStyles, useColors } from '@/hooks/useColors';
 type Props = {
   label: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'report' | 'danger' | 'softDanger';
+  kind?: 'primary' | 'secondary' | 'report' | 'danger' | 'softDanger' | 'onSoft';
   /** For the end of a row. */
   small?: boolean;
   /** What a screen reader says, when the label alone isn't clear. */
@@ -23,6 +23,8 @@ const LOOKS: Record<NonNullable<Props['kind']>, [back: ColorName, on: ColorName]
   report: ['orange', 'onBright'],
   danger: ['danger', 'white'],
   softDanger: ['dangerButton', 'errorText'],
+  /** On a pale color, which stays the same at night. */
+  onSoft: ['onBright', 'white'],
 };
 
 export function Button({ label, onPress, kind = 'primary', icon, disabled = false, small = false, spoken }: Props) {

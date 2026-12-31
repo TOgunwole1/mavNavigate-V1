@@ -60,6 +60,9 @@ export const ICONS = {
   delete: { ios: 'trash', android: 0xe92e }, // delete
   block: { ios: 'nosign', android: 0xe14b }, // block
   flag: { ios: 'flag', android: 0xe153 }, // flag
+  keyboard: { ios: 'keyboard', android: 0xe312 }, // keyboard
+  document: { ios: 'doc.text', iosFilled: 'doc.text.fill', android: 0xe873 }, // description
+  question: { ios: 'questionmark.circle', iosFilled: 'questionmark.circle.fill', android: 0xe887 }, // help
   settings: { ios: 'gearshape', android: 0xe8b8 }, // settings
 } as const satisfies Record<string, IconEntry>;
 
