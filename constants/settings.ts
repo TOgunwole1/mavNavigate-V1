@@ -49,7 +49,20 @@ export const Settings = {
    * Reading a class schedule: how many pages of a PDF, the largest picture kept in memory, in pixels, and
    * how much larger than its printed size a PDF page is drawn.
    */
-  schedule: { pagesMost: 10, pixelsMost: 12_000_000, pdfScale: 3 },
+  schedule: {
+    pagesMost: 10,
+    pixelsMost: 12_000_000,
+    pdfScale: 3,
+    /** In characters. */
+    courseMost: 40,
+    roomMost: 10,
+    /** The part of the screen that a day's buildings fit in, between the top line and the days. */
+    clear: { left: 0.2, top: 0.32, right: 0.78, bottom: 0.62 },
+    /** How far the rest of campus fades, from 0 to 1: its buildings, then the ground. */
+    fade: { buildings: 0.55, ground: 0.3 },
+    /** How much lighter a class building's roof is than its walls. */
+    roofLighter: 0.12,
+  },
   signIn: {
     /** The service allows 5 codes an hour for each address. */
     newCodeAfterMs: 30_000,

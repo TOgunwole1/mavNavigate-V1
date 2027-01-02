@@ -4,11 +4,15 @@ import { Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModeButtons } from '@/components/route/mode-buttons';
+import { Row, Rows } from '@/components/pulse/sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
+import { ClassNumber } from '@/components/schedule/class-number';
 import { makeStyles } from '@/hooks/useColors';
+import { useSchedule } from '@/hooks/useSchedule';
 import { BUILDINGS } from '@/lib/buildings';
+import { DAY_NAMES, dayStops, timesText } from '@/lib/my-schedule';
 import { useSelection } from '@/lib/map-selection';
 import type { TravelMode } from '@/lib/routes';
 import { planTrip } from '@/lib/trip';
@@ -49,6 +53,9 @@ export default function BuildingScreen() {
     setMode(null);
   }
 
+  const { classes, on, day, today } = useSchedule();
+  const classesHere = (on && dayStops(classes, day).find((stop) => stop.building === lastId)?.classes) || [];
+
   const building = lastId === undefined ? undefined : BUILDINGS[lastId];
   if (!building) return null;
 
@@ -65,6 +72,21 @@ export default function BuildingScreen() {
         </View>
         <RoundButton icon="close" label="Close" plain={!ios} onPress={() => router.back()} />
       </View>
+      {classesHere.length > 0 && (
+        <Rows>
+          {classesHere.map(({ id, number, course, color, time, room }, index) => (
+            <Row
+              key={id}
+              first={index === 0}
+              start={<ClassNumber number={number} color={color} />}
+              title={course}
+              lines={[
+                `${day === today ? 'Today' : DAY_NAMES[day]}, ${timesText(time)}${room ? ` · Room ${room}` : ''}`,
+              ]}
+            />
+          ))}
+        </Rows>
+      )}
       <ModeButtons selected={mode} onPress={setMode} />
       {mode && (
         <Button

@@ -179,9 +179,10 @@ export default function RootLayout() {
             options={{ headerShown: false, presentation: ios ? 'fullScreenModal' : 'modal' }}
           />
           <Stack.Screen name="account" options={{ headerShown: false }} />
-          <Stack.Protected guard={__DEV__}>
-            <Stack.Screen name="reader-check" options={{ headerShown: false }} />
-          </Stack.Protected>
+          <Stack.Screen name="add-classes" options={lowSheet} />
+          <Stack.Screen name="classes" options={fullSheet} />
+          <Stack.Screen name="class" options={fullSheet} />
+          <Stack.Screen name="class-building" options={fullSheet} />
           <Stack.Screen name="search" options={fullSheet} />
           <Stack.Screen name="start" options={fullSheet} />
           <Stack.Screen name="steps" options={fullSheet} />

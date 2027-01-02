@@ -103,6 +103,8 @@ Show an error with a retry button if the model fails to load (shared `Offline` s
 
 ### Filter by department (FR-12)
 
+**Off the to-do list since Dec 30, 2026 (the developer's choice). Don't build it.** Search finds buildings by name, code and other names, not by department.
+
 - Filter buildings by department. A building can hold several departments.
 - The developer supplied departments for **24 of the 91 named buildings**: `revamp/data/building-departments.json`, keyed by the model's building names. Ask for the rest, starting with Ransom Hall, Preston Hall, SEIR, College Hall and the University Administration Building.
 - Add it to the app's building data, not the model, so it can change without a rebuild (NFR-10). Each building gets `departments` (a list) and later `campusArea` (one value).

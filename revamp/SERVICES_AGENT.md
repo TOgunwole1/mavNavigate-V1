@@ -185,7 +185,7 @@ POST /v1/route
 
 Reply: `meters`, `minutes`, `legs` (each with `mode`, `points`, `steps`), `metersLeftAtEnd`, `warning` (`blocked_crossing_on_route` or null), `credit`. Errors: `no_route`, `no_step_free_route`, `outside_area` (outside Dallas-Fort Worth), `slow_down`, `routing_unavailable`, `bad_request`, `too_large`.
 
-**The one change it needs:** an optional `park` point (FR-24, FR-30). When present, route `from` → `park` in the chosen mode, then `park` → `to` on foot (step-free if asked). The app picks the lot from the driver's permit, which never leaves the phone. Add tests for it in the existing Node test suite. **Don't port this service to Java and don't swap Valhalla for another engine.**
+**Off the to-do list since Dec 30, 2026 (the developer's choice), don't build it:** an optional `park` point (FR-24, FR-30). When present, route `from` → `park` in the chosen mode, then `park` → `to` on foot (step-free if asked). The app picks the lot from the driver's permit, which never leaves the phone. Add tests for it in the existing Node test suite. **Don't port this service to Java and don't swap Valhalla for another engine.**
 
 On the server: never open ports 8080 or 8002 to the internet, never turn on body logging, never touch other things on the server without the developer's yes. After any change, run `node test/live.mjs <address>`.
 
@@ -472,7 +472,7 @@ Decided Dec 18, 2026: **database → Spring Boot services → Node service → a
    2. **Social**, with the shared photo pipeline.
    3. **Marketplace**, reusing the photo pipeline.
 3. **MavPulse** (Node): `logic.js` in place with its tests, reports, feeds, shuttles, TomTom, event view counter.
-4. Then the app. **Routes** is deployed with the crossing fix; the `park` point is still to add.
+4. Then the app. **Routes** is deployed with the crossing fix; the `park` point is off the to-do list (Dec 30, 2026).
 
 ## 9. Not in this build
 

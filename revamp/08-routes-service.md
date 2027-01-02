@@ -104,6 +104,8 @@ Two `live.mjs` checks depend on the real map. The step-free walk may report that
 
 ## The change it needs: a `park` point (FR-24, FR-30)
 
+**Off the to-do list since Dec 30, 2026 (the developer's choice). Don't build it.**
+
 Driving must end at a parking lot the driver's permit allows, then walk. Riding ends at the nearest bike rack. The service can't pick a lot, because the permit never leaves the phone (FR-32). So:
 
 - The **app** ships the list of lots and racks, picks the right one on the phone, and sends it as an optional `park` point.
