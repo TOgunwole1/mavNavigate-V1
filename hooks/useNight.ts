@@ -55,6 +55,7 @@ const SHEETS = [
   'shuttle',
   'search',
   'start',
+  'steps',
   'add-classes',
   'classes',
   'class',

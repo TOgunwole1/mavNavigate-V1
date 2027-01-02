@@ -35,6 +35,8 @@ test('a route joins its legs into one line and one list of steps', () => {
   assert.ok(Math.abs(route.along.at(-1)! - route.meters) < 30);
   assert.ok(route.steps.every((step, i) => i === 0 || step.from >= route.steps[i - 1].from));
   assert.equal(route.stairs, false);
+  assert.equal(route.steps[1].meters, 558);
+  assert.equal(route.steps.at(-1)!.meters, 0);
   assert.throws(() => readRoute({ ...reply, legs: [] }));
 });
 
@@ -102,6 +104,15 @@ test('a new route is asked for after 10 seconds off the line, at most every 15',
   assert.equal(check(31, 20_000), true);
   assert.equal(check(40, 30_000), false, 'too soon');
   assert.equal(check(40, 35_000), true);
+});
+
+test('a newly blocked crossing asks for a new route at once, but not again and again', () => {
+  const check = createRerouteCheck(Settings.route);
+  assert.equal(check(0, 0), false);
+  assert.equal(check(0, 1_000, true), true);
+  assert.equal(check(0, 2_000, true), false, 'the answer may still be on its way');
+  assert.equal(check(0, 16_000, true), true, 'no answer came');
+  assert.equal(check(0, 40_000, false), false);
 });
 
 test('distances, times and clocks read as in the designs', () => {

@@ -92,6 +92,15 @@ const ORDER = ['cooper', 'center', 'mesquite', 'davis', 'collins', 'bowen'];
 export const inOrder = (crossings: Crossing[]) =>
   [...crossings].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
 
+/**
+ * The crossings a route goes around: only confirmed ones, since one report may be wrong. Routes refuses
+ * the whole request over a name it doesn't know, so a new crossing waits until it's in `ORDER`.
+ */
+export const blockedCrossings = (crossings: Crossing[]) =>
+  inOrder(crossings)
+    .filter(({ slug, state }) => state === 'confirmed' && ORDER.includes(slug))
+    .map(({ slug }) => slug);
+
 export type CrossingLook = 'blocked' | 'unsure' | 'clear' | 'none';
 
 export function crossingText({ state }: Crossing): { look: CrossingLook; text: string } {

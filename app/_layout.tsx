@@ -185,6 +185,7 @@ export default function RootLayout() {
           <Stack.Screen name="class-building" options={fullSheet} />
           <Stack.Screen name="search" options={fullSheet} />
           <Stack.Screen name="start" options={fullSheet} />
+          <Stack.Screen name="steps" options={fullSheet} />
         </Stack>
         <StatusBar style={darkScreen ? 'light' : 'dark'} />
       </ThemeProvider>

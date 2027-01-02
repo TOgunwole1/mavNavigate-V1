@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import {
   agoText,
+  blockedCrossings,
   headline,
   quietFeeds,
   noShuttlesText,
@@ -81,6 +82,19 @@ test('two blocked crossings are counted, and one report is not called confirmed'
   assert.equal(headline({ ...quiet, crossings: both('confirmed') }).text, '2 crossings blocked');
   const one = [crossing('bowen', 'Bowen Rd', 'reported')];
   assert.equal(headline({ ...quiet, crossings: one }).text, 'Bowen reported blocked');
+});
+
+test('routes go around confirmed crossings only, and only those that Routes knows', () => {
+  const crossings = [
+    crossing('bowen', 'Bowen Rd', 'confirmed'),
+    crossing('davis', 'Davis Dr', 'likely'),
+    crossing('center', 'Center St', 'reported'),
+    crossing('mesquite', 'Mesquite St', 'clear'),
+    crossing('fielder', 'Fielder Rd', 'confirmed'),
+    crossing('cooper', 'Cooper St', 'confirmed'),
+  ];
+  assert.deepEqual(blockedCrossings(crossings), ['cooper', 'bowen']);
+  assert.deepEqual(blockedCrossings(quiet.crossings), []);
 });
 
 test('a study spot is closed by its hours, whatever students said before', () => {
