@@ -18,11 +18,13 @@ import { useGuidance } from '@/hooks/useGuidance';
 import { useLayers } from '@/hooks/useLayers';
 import { useNight } from '@/hooks/useNight';
 import { useConditions, useShuttles } from '@/hooks/usePulse';
+import { useSchedule } from '@/hooks/useSchedule';
 import { readBuildings } from '@/lib/campus-model';
 import { setMapPhase, useMapPhase } from '@/lib/map-phase';
 import { selectBuilding, useSelection } from '@/lib/map-selection';
 import { toCoordinate, toGround } from '@/lib/campus-coordinates';
 import { hideMyPosition, showMyPosition, useMyPosition } from '@/lib/my-position';
+import { dayStops } from '@/lib/my-schedule';
 import { runningBuses } from '@/lib/pulse';
 import { simplify } from '@/lib/route-ribbon';
 import { useShuttleOnMap } from '@/lib/shuttle-on-map';
@@ -31,6 +33,7 @@ import { markersFor, type Marker } from '@/lib/reports';
 import { answerFor, placeOf, startOf, useTrip } from '@/lib/trip';
 
 const NO_MARKERS: Marker[] = [];
+const ONLY_CLOSURES = { parking: false, study: false };
 const APPEAR = FadeInDown.duration(450).withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] });
 
 export default function MapScreen() {
@@ -96,7 +99,14 @@ export default function MapScreen() {
     return { ...shuttleGround, buses, next, color, light: isLight(color) };
   }, [shuttleGround, shuttleLine, shuttleOnMap, shuttles]);
 
-  const { layers } = useLayers();
+  const schedule = useSchedule();
+  const scheduleShown = schedule.on && !trip && !shuttleOnMap;
+  const { classes, day } = schedule;
+  const classStops = useMemo(() => (scheduleShown ? dayStops(classes, day) : null), [classes, day, scheduleShown]);
+
+  const { layers: chosenLayers } = useLayers();
+  // With My schedule, only closures and class buildings show, so that no color means two things.
+  const layers = schedule.on ? ONLY_CLOSURES : chosenLayers;
   const { data: conditions } = useConditions(inSight);
   // A route, a shuttle or a chosen building has the map to itself, as in the approved screens.
   const markers = useMemo(
@@ -165,6 +175,7 @@ export default function MapScreen() {
         centerHere={!trip && (onCampus?.center ?? false)}
         route={streets ? null : (ready?.line ?? null)}
         shuttle={trip ? null : shuttle}
+        classes={classStops}
         following={progress !== null && !streets}
         bearing={progress?.bearing}
         onPick={onPick}
@@ -200,6 +211,7 @@ export default function MapScreen() {
               position={position}
               onMyPosition={() => void onMyPosition()}
               onHidePosition={hideMyPosition}
+              schedule={scheduleShown ? schedule : null}
             />
           )}
         </Animated.View>

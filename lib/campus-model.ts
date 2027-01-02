@@ -1,8 +1,10 @@
 import {
+  BufferGeometry,
   Color,
   CustomBlending,
   DataTexture,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
   LineBasicMaterial,
   LinearFilter,
@@ -270,7 +272,7 @@ const show = (scene: Object3D, name: string, visible: boolean) => {
 
 /** How much of their height the buildings have, from 0 to 1, for the map's opening. */
 export function setRise(scene: Object3D, rise: number) {
-  for (const name of ['Buildings', 'Roof_Edges_Group', 'City_Buildings']) {
+  for (const name of ['Buildings', 'Roof_Edges_Group', 'City_Buildings', PAINTED]) {
     const group = scene.getObjectByName(name);
     if (!group) continue;
     group.scale.y = Math.max(0.01, rise);
@@ -280,6 +282,110 @@ export function setRise(scene: Object3D, rise: number) {
   const flat = scene.getObjectByName(FLAT_SHADOWS)?.visible;
   show(scene, SOLID_SHADOWS, !flat && rise > 0.95);
 }
+
+const PAINTED = 'Painted_Buildings';
+
+/**
+ * Gives some buildings a color of their own, by id: `walls`, and lighter `roofs`. The model has all its
+ * buildings in a few meshes, so these are copies, drawn right over them. An empty map takes them away.
+ */
+export function paintBuildings(scene: Object3D, colors: ReadonlyMap<number, { walls: string; roofs: string }>, flat: boolean) {
+  const old = scene.getObjectByName(PAINTED);
+  if (old) {
+    eachMesh(scene, PAINTED, (mesh) => {
+      mesh.geometry.dispose();
+      (mesh.material as Material).dispose();
+    });
+    old.removeFromParent();
+  }
+  if (colors.size === 0) return;
+
+  const buildings = scene.getObjectByName('Buildings');
+  if (!buildings) return;
+  // The copies need the places of buildings at their full height.
+  const rise = buildings.scale.y;
+  setRise(scene, 1);
+  const group = new Group();
+  group.name = PAINTED;
+  eachMesh(scene, 'Buildings', (mesh) => {
+    const roofs = mesh.name === 'Buildings_Roofs';
+    // The 2D map looks the same from every side, and the 3D one keeps its windows and darker wall feet.
+    const { map } = (solidMaterials.get(mesh) ?? mesh.material) as MeshLambertMaterial;
+    for (const [id, color] of colors) {
+      const geometry = partOf(mesh.geometry, id);
+      if (!geometry) continue;
+      const look = {
+        color: color[roofs ? 'roofs' : 'walls'],
+        // In front of the building it covers, which is in the very same place.
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -2,
+      };
+      const part = new Mesh(
+        geometry,
+        flat
+          ? new MeshBasicMaterial({ ...look, side: DoubleSide })
+          : new MeshLambertMaterial({ ...look, map: roofs ? null : map, vertexColors: 'color' in geometry.attributes })
+      );
+      part.matrixAutoUpdate = false;
+      part.matrix.copy(mesh.matrixWorld);
+      group.add(part);
+    }
+  });
+  scene.add(group);
+  setRise(scene, rise);
+}
+
+/** The triangles of one building, with points of their own, so that letting go of them can't harm the model. */
+function partOf({ index, attributes }: BufferGeometry, id: number) {
+  const corners: number[] = [];
+  const count = index?.count ?? attributes.position.count;
+  for (let i = 0; i < count; i += 3) {
+    const three = [i, i + 1, i + 2].map((at) => (index ? index.getX(at) : at));
+    if (Math.round(attributes._building_id.getX(three[0])) === id) corners.push(...three);
+  }
+  if (corners.length === 0) return null;
+  const part = new BufferGeometry();
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]] as const) {
+    const from = attributes[name];
+    if (!from) continue;
+    const values = corners.flatMap((corner) =>
+      [from.getX(corner), from.getY(corner), size === 3 ? from.getZ(corner) : 0].slice(0, size)
+    );
+    part.setAttribute(name, new Float32BufferAttribute(values, size));
+  }
+  return part;
+}
+
+const mix = (color: string, into: string, share: number) => `#${new Color(color).lerp(new Color(into), share).getHexString()}`;
+const mixAll = (colors: Record<string, string>, into: string, share: number) =>
+  Object.fromEntries(Object.entries(colors).map(([name, color]) => [name, mix(color, into, share)]));
+
+export type Fade = { buildings: number; ground: number };
+
+/** The same 3D look, paler, so that painted buildings stand out. `into` is the color it fades to. */
+export function fadeSolid<T extends SolidColors>(colors: T, into: string, { buildings, ground }: Fade): T {
+  return {
+    ...colors,
+    ground: mixAll(colors.ground, into, ground),
+    walls: mixAll(colors.walls, into, buildings),
+    roofs: mix(colors.roofs, into, ground),
+    trees: mix(colors.trees, into, ground),
+    shadows: mix(colors.shadows, into, ground),
+    lamps: colors.lamps && { ...colors.lamps, strength: colors.lamps.strength * (1 - buildings) },
+  };
+}
+
+/** The same for the 2D look. */
+export const fadeFlat = <T extends FlatColors>(colors: T, into: string, { buildings, ground }: Fade): T => ({
+  ...colors,
+  ground: mixAll(colors.ground, into, ground),
+  buildings: mix(colors.buildings, into, buildings),
+  shadows: mix(colors.shadows, into, ground),
+});
+
+/** A roof's color: its walls', but lighter. */
+export const lighter = (color: string, share: number) => mix(color, '#FFFFFF', share);
 
 const solidMaterials = new WeakMap<Mesh, Material | Material[]>();
 

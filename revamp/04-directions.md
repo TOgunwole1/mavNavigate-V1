@@ -55,6 +55,8 @@ A ride may still include stairs when going around them is very long; the server 
 
 ## Parking and bike racks (FR-24, FR-30, FR-32)
 
+**Off the to-do list since Dec 30, 2026 (the developer's choice). Don't build it.** Drives end at the nearest street, then on foot, and rides end at the building.
+
 The route service stops a drive at the nearest street. It doesn't know about lots or permits, and it mustn't learn the permit. So:
 
 - **Ship a list of lots in the app**: position and accepted permits, from UTA Parking and Transportation. Also a list of bike racks, if one can be found.

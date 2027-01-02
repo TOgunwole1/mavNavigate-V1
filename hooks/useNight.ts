@@ -45,7 +45,21 @@ export function useDarkScreen() {
   return night && !(onMap && streets);
 }
 
-const SHEETS = ['building', 'directions', 'location', 'right-now', 'layers', 'condition', 'shuttle', 'search', 'start'];
+const SHEETS = [
+  'building',
+  'directions',
+  'location',
+  'right-now',
+  'layers',
+  'condition',
+  'shuttle',
+  'search',
+  'start',
+  'add-classes',
+  'classes',
+  'class',
+  'class-building',
+];
 // On Android the report menu lies on a light veil.
 if (Platform.OS === 'ios') SHEETS.push('report');
 

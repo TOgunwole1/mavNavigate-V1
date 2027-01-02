@@ -8,7 +8,6 @@ Things only the developer can decide or supply. Don't build any of these on a gu
 | --- | --- | --- |
 | Now | One public host for every service, or routes on its own host (`mavnavigate-routes.tailcfc509.ts.net`)? Does Funnel pass `X-Forwarded-For`? | `07`, `08` |
 | Dec 18 | Apple and Google developer accounts | `14` |
-| Dec 19 | Departments for the remaining 67 named buildings; 24 are in `data/building-departments.json` (FR-12) | `03` |
 | Dec 19 | University Center construction: fenced areas, shut entrances and walkways, what's still open inside | `03`, `05` |
 | Dec 20 | Recruit 12 Android testers | `14` |
 | Dec 22 | TomTom: how to label its data (MP-6 has official, posted, students) and where traffic sits in the Right now line's order | `05` |
@@ -40,7 +39,6 @@ Things only the developer can decide or supply. Don't build any of these on a gu
 - Final list of prohibited items, categories and conditions. (`12`)
 - Should scooters and bikes use streets and bike lanes off campus? (`04`, `08`)
 - Does UTA restrict riding on any walkways? (`08`)
-- After "Show 2 buildings" on the Filter screen, how does the map mark them, and how is the filter cleared from the map? The designs don't show it. (`03`)
 - The approved location screen says location is also sent with a live condition report. Reports send a place, never a position, so the app leaves that part out. OK? (`03`)
 - Search results show walking times: estimate on the phone, or leave out? (`03`)
 - The app's display name, bundle identifier and Android package. (`02`)
@@ -136,6 +134,8 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 28, 2026 | Every profile is public, so "Who can see your details?" goes from Edit profile. Posts keep their own choice. About you text written for connections only is cleared, since all accounts are test accounts. The alias is changed only in Edit profile, no longer in Account |
 | Dec 30, 2026 | The signed out, nothing yet, no match and didn't load screens show an emoji in place of the icon in a blue circle: ❓ no match, 📅 events, 💬 messages and posts, 🏷️ Marketplace, 🧑‍🤝‍🧑 students. Approved in "No match screens with emojis", the developer's artifact |
 | Dec 30, 2026 | Campus buildings take their outlines from OpenStreetMap, except where it has none, where two named buildings share one, and Carlisle Hall and Life Sciences, until someone checks them on campus. The "Building NN" ones are joined to the place they belong to (Facilities Management Complex, University Police (west campus), Brazos Park, Studio Arts Center, Centennial Court, Timber Brook) or, if nobody can name them, are plain gray buildings that can't be tapped. Park North, Park Central and Starbucks are new. Construction sites aren't drawn. This replaces "131 buildings, 40 generic" in `03`, `11` and `14` |
+| Dec 30, 2026 | Class schedule import: the developer said to build everything that was left, screens and map included (`16`) |
+| Dec 30, 2026 | Off the to-do list: ending a drive at a parking lot or a ride at a bike rack, and asking for the permit (FR-24, FR-30, FR-32), so Routes needs no `park` point; and the map's department filter (FR-12), with its Filter screen. Search finds buildings by name, code and other names, not by department |
 | Dec 26, 2026 | Account: the rows' icons have no circle behind them. Edit profile, My profile and Add a location keep their circles |
 | Dec 25, 2026 | Shuttles: buses with an old position stay hidden, and only routes with a fresh position are listed as running |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
