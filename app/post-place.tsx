@@ -11,7 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
 import { makeStyles } from '@/hooks/useColors';
 import { nearestFirst } from '@/lib/building-search';
-import { searchPostPlaces, walkText } from '@/lib/buildings';
+import { searchBuildings, walkText } from '@/lib/buildings';
 import type { Ground } from '@/lib/map-camera';
 import { groundOnCampus } from '@/lib/my-position';
 import { changeDraft } from '@/lib/new-post';
@@ -31,7 +31,7 @@ export default function PostPlaceScreen() {
   const moved = useRef(false);
   const all = text.trim() === '';
   const results = useMemo(() => {
-    const found = searchPostPlaces(text);
+    const found = searchBuildings(text);
     return all && here && nearFirst ? nearestFirst(found, here) : found;
   }, [all, here, nearFirst, text]);
 

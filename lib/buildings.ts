@@ -1,5 +1,5 @@
 import type { Building } from '@/lib/campus-model';
-import { createBuildingSearch, NOT_IN_SOCIAL, walkMinutes } from '@/lib/building-search';
+import { createBuildingSearch, walkMinutes } from '@/lib/building-search';
 import type { Ground } from '@/lib/map-camera';
 import { minutesText } from '@/lib/routes';
 import { Settings } from '@/constants/settings';
@@ -11,12 +11,6 @@ export const BUILDINGS = table as Building[];
 
 /** Searches the buildings on the phone. Makes no network call. */
 export const searchBuildings = createBuildingSearch(BUILDINGS, details.buildings);
-
-/** The same for a post's location. Social refuses a building it doesn't know. */
-export const searchPostPlaces = createBuildingSearch(
-  BUILDINGS.filter(({ name }) => !NOT_IN_SOCIAL.includes(name)),
-  details.buildings
-);
 
 /** The building a post names, or null if it's no longer on the map. */
 export const buildingNamed = (name: string) =>

@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { Settings } from '../constants/settings.ts';
 import { pickBuilding } from '../lib/building-picker.ts';
-import { createBuildingSearch, nearestFirst, NOT_IN_SOCIAL, walkMinutes } from '../lib/building-search.ts';
+import { createBuildingSearch, nearestFirst, walkMinutes } from '../lib/building-search.ts';
 import { METERS_PER_UNIT } from '../lib/campus-coordinates.ts';
 import { prepareCampus, readBuildings, type Building } from '../lib/campus-model.ts';
 import { groundAt, holdGround, screenAt } from '../lib/map-camera.ts';
@@ -110,12 +110,6 @@ test('search matches other names, part names and any word order', () => {
   const sci = names('sci');
   for (const name of ['Science Hall', 'Life Sciences Building', 'Earth and Environmental Sciences'])
     assert.ok(sci.includes(name), name);
-});
-
-test('a post can be about each of the 91 buildings that Social knows', () => {
-  const known = new Set(buildings.map(({ name }) => name));
-  assert.deepEqual(NOT_IN_SOCIAL.filter((name) => !known.has(name)), []);
-  assert.equal(buildings.length - NOT_IN_SOCIAL.length, 91);
 });
 
 test('search has no numbered buildings and says when nothing matches', () => {
