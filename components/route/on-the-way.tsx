@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect } from 'react';
 import { AccessibilityInfo, BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +17,8 @@ const TURN_ICONS: Record<ReturnType<typeof turnOf>, IconName> = {
   straight: 'straight',
 };
 
+const BLOCKED = 'This route uses a blocked crossing.';
+
 type Props = {
   route: Route;
   /** Null when the route starts at a chosen building: then it shows the first step and the whole trip. */
@@ -26,6 +29,7 @@ type Props = {
 
 /** The next turn at the top of the map, and the time left at the bottom. */
 export function OnTheWay({ route, progress, at }: Props) {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const metersLeft = progress?.metersLeft ?? route.meters;
   const secondsLeft = progress?.secondsLeft ?? route.seconds;
@@ -45,12 +49,19 @@ export function OnTheWay({ route, progress, at }: Props) {
   }, [step.text]);
 
   useEffect(() => {
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      endTrip();
-      return true;
-    });
-    return () => back.remove();
-  }, []);
+    if (ios && route.blockedCrossing) AccessibilityInfo.announceForAccessibility(BLOCKED);
+  }, [route.blockedCrossing]);
+
+  // Only while the map is in front: over it, Back closes the steps, not the trip.
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        endTrip();
+        return true;
+      });
+      return () => back.remove();
+    }, [])
+  );
 
   const arrival = clockText(at + secondsLeft * 1000);
   const minutes = minutesText(secondsLeft / 60);
@@ -67,17 +78,21 @@ export function OnTheWay({ route, progress, at }: Props) {
 
   return (
     <>
-      <View
-        accessible
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Shows every step"
         accessibilityLiveRegion="polite"
-        style={[styles.banner, { top: insets.top + 7 }]}>
+        onPress={() => router.navigate('/steps')}
+        style={({ pressed }) => [styles.banner, { top: insets.top + 7 }, pressed && styles.bannerPressed]}>
         {ios && <Icon name={TURN_ICONS[turnOf(step)]} size={38} color="white" />}
         <View style={styles.words}>
           {distance !== null && <Text style={styles.distance}>{distanceText(distance)}</Text>}
           <Text style={styles.step}>{step.text}</Text>
           {step.stairs && <Text style={styles.stairs}>Stairs</Text>}
+          {route.blockedCrossing && !arrived && <Text style={styles.stairs}>{BLOCKED}</Text>}
         </View>
-      </View>
+        <Icon name="open" size={22} color="white" />
+      </Pressable>
 
       {ios ? (
         <View pointerEvents="box-none" style={[styles.bottom, { bottom: Math.max(insets.bottom, 22) }]}>
@@ -130,6 +145,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.blue,
     boxShadow: '0 4px 12px rgba(6, 31, 51, 0.28)',
   },
+  // See-through would show the map behind the words.
+  bannerPressed: { transform: [{ scale: 0.98 }] },
   words: { flex: 1 },
   distance: { fontSize: ios ? 32 : 36, fontWeight: ios ? '700' : '600', color: Colors.white },
   step: { marginTop: 2, fontSize: 17, lineHeight: 22, color: Colors.white },

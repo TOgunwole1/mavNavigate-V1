@@ -20,7 +20,7 @@ Things only the developer can decide or supply. Don't build any of these on a gu
 
 - Listing expiry and Renew (MK-11) are drawn but not in this build. Build or remove? (`12`)
 - Campus area filters (FR-25) are drawn on the Filter screen. Leave out? (`03`) Class schedule import (FR-26, FR-27) is wanted, later: `16`
-- Which crossings does a driving route avoid: only confirmed ones, or also reported and likely ones? Until decided, none are sent, and the approved "Driving directions go around it" row is left out (`04`, `05`)
+- Routes now go around confirmed blocked crossings. Should the approved "Driving directions go around it" row come back, and with what words, now that walking and riding do too? (`05`)
 - Where do people see the events they saved (EV-4)? (`06`)
 - Where will real food deals come from, and who approves them? (`06`)
 - Does V1's weather widget stay, given MavPulse shows weather alerts? (`03`)
@@ -138,6 +138,8 @@ Suggested starting values. Keep each in one settings file (app or service), neve
 | Dec 30, 2026 | Campus buildings take their outlines from OpenStreetMap, except where it has none, where two named buildings share one, and Carlisle Hall and Life Sciences, until someone checks them on campus. The "Building NN" ones are joined to the place they belong to (Facilities Management Complex, University Police (west campus), Brazos Park, Studio Arts Center, Centennial Court, Timber Brook) or, if nobody can name them, are plain gray buildings that can't be tapped. Park North, Park Central and Starbucks are new. Construction sites aren't drawn. This replaces "131 buildings, 40 generic" in `03`, `11` and `14` |
 | Dec 26, 2026 | Account: the rows' icons have no circle behind them. Edit profile, My profile and Add a location keep their circles |
 | Dec 25, 2026 | Shuttles: buses with an old position stay hidden, and only routes with a fresh position are listed as running |
+| Jan 2, 2027 | Routes go around confirmed blocked crossings only, not reported or likely ones, for walking, riding and driving. If MavPulse can't be reached, the directions sheet says "Blocked crossings couldn't be checked." |
+| Jan 2, 2027 | The written step list opens from a "Steps" row on the directions sheet and from the turn banner on the way, with the current step marked. Its layout is for the developer to confirm |
 | — | Login only for the social board and marketplace, only mavs.uta.edu addresses |
 | — | Aliases, not real names; personal details only in private chats |
 | — | Postgres for the social board in version 1 |

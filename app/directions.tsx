@@ -1,7 +1,7 @@
 import { getForegroundPermissionsAsync } from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Platform, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MODES } from '@/components/route/mode-buttons';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RoundButton } from '@/components/ui/round-button';
 import { makeStyles, useColors } from '@/hooks/useColors';
+import { useConditions } from '@/hooks/usePulse';
 import { toCoordinate } from '@/lib/campus-coordinates';
 import { showMyPosition, useMyPosition } from '@/lib/my-position';
 import { clockText, distanceText, minutesText, outsideMapUrl } from '@/lib/routes';
@@ -38,6 +39,9 @@ export default function DirectionsScreen() {
   const to = trip?.to;
   const mode = trip?.mode;
   const stepFree = trip?.stepFree;
+  const blocked = trip?.blocked;
+  // The map under this sheet tells the trip which crossings are blocked. This only says if it couldn't.
+  const unchecked = useConditions().status === 'unreachable';
 
   useEffect(() => {
     // Closing the sheet drops the plan, unless Start was pressed.
@@ -69,7 +73,7 @@ export default function DirectionsScreen() {
 
   useEffect(() => {
     void loadRoute();
-  }, [from, to, mode, stepFree]);
+  }, [from, to, mode, stepFree, blocked]);
 
   if (!trip) return null;
   return (
@@ -78,6 +82,8 @@ export default function DirectionsScreen() {
         trip={trip}
         finding={position.status === 'finding'}
         failed={position.status === 'failed'}
+        unchecked={unchecked}
+        onSteps={() => router.navigate('/steps')}
         onStart={() => {
           changeTrip({ going: true });
           router.dismissTo('/map');
@@ -93,12 +99,16 @@ type ContentProps = {
   trip: Trip;
   finding: boolean;
   failed: boolean;
+  /** MavPulse couldn't be reached, so the route may use a blocked crossing. */
+  unchecked: boolean;
+  onSteps: () => void;
   onStart: () => void;
   onChooseStart: () => void;
   onClose: () => void;
 };
 
-function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: ContentProps) {
+function Content(props: ContentProps) {
+  const { trip, finding, failed, unchecked, onSteps, onStart, onChooseStart, onClose } = props;
   const colors = useColors();
   const styles = useStyles();
   const answer = answerFor(trip);
@@ -190,6 +200,23 @@ function Content({ trip, finding, failed, onStart, onChooseStart, onClose }: Con
       {ready?.route.stairs && <Warning icon="closedPath" text="This route has stairs." />}
       {ready?.route.blockedCrossing && (
         <Warning icon="crossing" text="This route uses a blocked crossing." />
+      )}
+      {ready && unchecked && !ready.route.blockedCrossing && (
+        <View accessible style={[styles.warning, styles.note]}>
+          <Icon name="crossing" size={24} color="textSecondary" />
+          <Text style={[styles.warningText, styles.noteText]}>Blocked crossings couldn’t be checked.</Text>
+        </View>
+      )}
+      {ready && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onSteps}
+          android_ripple={{ color: colors.soft }}
+          style={({ pressed }) => [styles.option, ios && pressed && styles.pressed]}>
+          <Icon name="turnRight" size={24} color="heading" />
+          <Text style={[styles.words, styles.optionTitle]}>Steps</Text>
+          <Icon name="open" size={20} color="textSecondary" />
+        </Pressable>
       )}
       <View style={styles.option}>
         <Icon name="stepFree" size={24} color="heading" />
@@ -301,5 +328,8 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.dangerSoft,
   },
   warningText: { flex: 1, fontSize: 16, color: colors.dangerText },
+  note: { backgroundColor: colors.card },
+  noteText: { color: colors.textSecondary },
+  pressed: { opacity: 0.7 },
   credit: { marginTop: 2, fontSize: 12, color: colors.textSecondary, textAlign: 'center' },
 }));

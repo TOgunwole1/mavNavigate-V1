@@ -23,12 +23,12 @@ import { setMapPhase, useMapPhase } from '@/lib/map-phase';
 import { selectBuilding, useSelection } from '@/lib/map-selection';
 import { toCoordinate, toGround } from '@/lib/campus-coordinates';
 import { hideMyPosition, showMyPosition, useMyPosition } from '@/lib/my-position';
-import { runningBuses } from '@/lib/pulse';
+import { blockedCrossings, runningBuses } from '@/lib/pulse';
 import { simplify } from '@/lib/route-ribbon';
 import { useShuttleOnMap } from '@/lib/shuttle-on-map';
 import { isLight, stopRows } from '@/lib/shuttles';
 import { markersFor, type Marker } from '@/lib/reports';
-import { answerFor, placeOf, startOf, useTrip } from '@/lib/trip';
+import { answerFor, noteBlocked, placeOf, startOf, useTrip } from '@/lib/trip';
 
 const NO_MARKERS: Marker[] = [];
 const APPEAR = FadeInDown.duration(450).withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] });
@@ -103,6 +103,11 @@ export default function MapScreen() {
     () => (conditions && !trip && !selection && !shuttleOnMap ? markersFor(conditions, layers) : NO_MARKERS),
     [conditions, layers, selection, shuttleOnMap, trip]
   );
+
+  // Without an answer from MavPulse, the trip keeps what it last knew.
+  useEffect(() => {
+    if (trip && conditions) noteBlocked(blockedCrossings(conditions.crossings));
+  }, [conditions, trip]);
 
   const answer = trip ? answerFor(trip) : undefined;
   const ready = answer?.status === 'ready' ? answer : null;

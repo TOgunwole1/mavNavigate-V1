@@ -184,6 +184,7 @@ export default function RootLayout() {
           </Stack.Protected>
           <Stack.Screen name="search" options={fullSheet} />
           <Stack.Screen name="start" options={fullSheet} />
+          <Stack.Screen name="steps" options={fullSheet} />
         </Stack>
         <StatusBar style={darkScreen ? 'light' : 'dark'} />
       </ThemeProvider>

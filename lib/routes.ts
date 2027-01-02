@@ -20,6 +20,8 @@ export type RouteReply = {
 export type Step = {
   text: string;
   stairs: boolean;
+  /** How long this step is. 0 for an arrival. */
+  meters: number;
   /** Meters and seconds from the start of the route to where this step begins. */
   from: number;
   fromSeconds: number;
@@ -88,6 +90,7 @@ export function readRoute(reply: RouteReply): Route {
       steps.push({
         text: step.text,
         stairs: step.stairs === true,
+        meters: step.meters,
         from: along[at] ?? 0,
         fromSeconds: seconds,
       });
@@ -161,17 +164,18 @@ export function progressAt(route: Route, here: Coordinate): Progress {
 
 type RerouteRules = { offMeters: number; offMs: number; everyMs: number };
 
-/** Says when to ask for a new route. Call it with every position, and now and then in between. */
+/**
+ * Says when to ask for a new route. Call it with every position, and now and then in between.
+ * `blocked` is true while the route doesn't know of a blocked crossing: that doesn't wait for `offMs`.
+ */
 export function createRerouteCheck({ offMeters, offMs, everyMs }: RerouteRules) {
   let offSince: number | null = null;
   let askedAt = -Infinity;
-  return (meters: number, now: number) => {
-    if (meters <= offMeters) {
-      offSince = null;
-      return false;
-    }
-    offSince ??= now;
-    if (now - offSince < offMs || now - askedAt < everyMs) return false;
+  return (meters: number, now: number, blocked = false) => {
+    if (meters <= offMeters) offSince = null;
+    else offSince ??= now;
+    const off = offSince !== null && now - offSince >= offMs;
+    if (!(off || blocked) || now - askedAt < everyMs) return false;
     askedAt = now;
     return true;
   };

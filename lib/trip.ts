@@ -25,7 +25,8 @@ export type Start =
 
 export type Answer =
   | { status: 'loading' }
-  | { status: 'ready'; route: Route; line: Ground[]; askedAt: number }
+  /** `avoids` has the blocked crossings that were known when it was asked for. */
+  | { status: 'ready'; route: Route; line: Ground[]; askedAt: number; avoids: string[] }
   | { status: 'failed'; reason: 'stairs' | 'outside' | 'other' };
 
 /** A shuttle stop, and the route whose sheet Back returns to. */
@@ -44,6 +45,8 @@ export type Trip = {
   going: boolean;
   /** Shows the street map instead of the 3D campus, which has no streets off campus. */
   streets: boolean;
+  /** Blocked crossings, as MavPulse last said. */
+  blocked: string[];
   /** Answers for this start and end, so switching step-free off and on asks nothing. */
   answers: Partial<Record<string, Answer>>;
 };
@@ -72,7 +75,17 @@ export const currentTrip = read;
 const pointerTo = (to: Trip['to']) => (typeof to === 'number' ? { id: to, center: false } : null);
 
 export function planTrip(to: Trip['to'], mode: TravelMode = 'walk') {
-  set({ to, pointer: pointerTo(to), from: null, mode, stepFree: false, going: false, streets: false, answers: {} });
+  set({
+    to,
+    pointer: pointerTo(to),
+    from: null,
+    mode,
+    stepFree: false,
+    going: false,
+    streets: false,
+    blocked: [],
+    answers: {},
+  });
 }
 
 export const endTrip = () => {
@@ -90,6 +103,24 @@ export function changeTrip(change: Partial<Pick<Trip, 'to' | 'from' | 'stepFree'
     next.streets = next.from !== null && (Settings.route.streetsOnCampus || away);
   }
   set(next);
+}
+
+/**
+ * Tells the trip which crossings are blocked. While a route is being chosen, a change makes the old
+ * answers wrong. On the way the route stays, and `isNewlyBlocked` says when to ask for another.
+ */
+export function noteBlocked(blocked: string[]) {
+  if (!trip || sameCrossings(trip.blocked, blocked)) return;
+  set({ ...trip, blocked, answers: trip.going ? trip.answers : {} });
+}
+
+// Both lists come from `blockedCrossings`, which always uses the same order.
+const sameCrossings = (a: string[], b: string[]) => a.join() === b.join();
+
+/** Whether a crossing was blocked after this trip's route was asked for. One that cleared changes nothing. */
+export function isNewlyBlocked(plan: Trip) {
+  const answer = answerFor(plan);
+  return answer?.status === 'ready' && plan.blocked.some((slug) => !answer.avoids.includes(slug));
 }
 
 /** On the way: the 3D campus takes over from the street map at the edge of campus, and back. */
@@ -121,7 +152,7 @@ async function fetchRoute(request: RouteRequest): Promise<Answer> {
     const route = readRoute(reply);
     // Never send someone up stairs who asked for none, whatever the service says.
     if (request.stepFree && route.stairs) return { status: 'failed', reason: 'stairs' };
-    return { status: 'ready', route, line: route.line.map(toGround), askedAt: Date.now() };
+    return { status: 'ready', route, line: route.line.map(toGround), askedAt: Date.now(), avoids: request.blocked };
   } catch (error) {
     const code = error instanceof ApiError ? error.code : null;
     if (code === 'no_step_free_route') return { status: 'failed', reason: 'stairs' };
@@ -132,8 +163,7 @@ async function fetchRoute(request: RouteRequest): Promise<Answer> {
 const requestFor = (plan: Trip, from: Coordinate): RouteRequest => ({
   mode: plan.mode,
   stepFree: plan.stepFree,
-  // TODO(step 4): the crossings MavPulse says are blocked.
-  blocked: [],
+  blocked: plan.blocked,
   from,
   to: placeOf(plan.to),
 });
@@ -145,19 +175,21 @@ export async function loadRoute(again = false) {
   if (answerFor(plan) && !again) return;
   const key = keyOf(plan);
   const keep = (answer: Answer) => {
-    // The student may have changed the start or end, or left, while this was on its way.
+    // The student may have changed the start or end, or left, while this was on its way. Or a crossing
+    // was blocked, and then another request is out.
     if (!trip || trip.to !== plan.to || trip.from !== plan.from) return;
+    if (!sameCrossings(trip.blocked, plan.blocked)) return;
     set({ ...trip, answers: { ...trip.answers, [key]: answer } });
   };
   keep({ status: 'loading' });
   keep(await fetchRoute(requestFor(plan, startOf(plan.from))));
 }
 
-/** A new route from where the student is now. Keeps the old one if none comes. */
-export async function reroute(at: Coordinate, metersAway: number) {
+/** A new route from where the student is now, or from the same building. Keeps the old one if none comes. */
+export async function reroute(from: Start) {
   const plan = trip;
   if (!plan?.going) return;
-  const answer = await fetchRoute(requestFor(plan, at));
+  const answer = await fetchRoute(requestFor(plan, startOf(from)));
   if (answer.status !== 'ready' || !trip?.going || trip.to !== plan.to) return;
-  set({ ...trip, from: { kind: 'here', at, metersAway }, answers: { [keyOf(plan)]: answer } });
+  set({ ...trip, from, answers: { [keyOf(plan)]: answer } });
 }
